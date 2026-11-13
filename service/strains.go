@@ -204,13 +204,7 @@ func (s *StrainService) Get(ctx context.Context, id int) (Strain, error) {
 }
 
 func (s *StrainService) query(ctx context.Context, q string, args ...any) ([]Strain, error) {
-	rows, err := s.deps.DB.QueryContext(ctx, q, args...)
-	if err != nil {
-		return nil, fmt.Errorf("list strains: %w", err)
-	}
-	defer rows.Close()
-	out := []Strain{}
-	for rows.Next() {
+	out, err := queryRows(ctx, s.deps.DB, "list strains", q, func(rows *sql.Rows) (Strain, error) {
 		var (
 			st    Strain
 			cycle sql.NullInt64
@@ -218,16 +212,16 @@ func (s *StrainService) query(ctx context.Context, q string, args ...any) ([]Str
 		if err := rows.Scan(&st.ID, &st.Name, &st.Breeder.ID, &st.Breeder.Name, &st.IndicaPct, &st.SativaPct,
 			&st.Autoflower, &st.Feminized, &st.SeedCount, &cycle, &st.URL, &st.ShortDescription, &st.Description,
 			&st.CannadbURI); err != nil {
-			return nil, fmt.Errorf("scan strain: %w", err)
+			return Strain{}, fmt.Errorf("scan strain: %w", err)
 		}
 		if cycle.Valid && cycle.Int64 > 0 {
 			days := int(cycle.Int64)
 			st.CycleTimeDays = &days
 		}
-		out = append(out, st)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("list strains: %w", err)
+		return st, nil
+	}, args...)
+	if err != nil {
+		return nil, err
 	}
 	if len(out) == 0 {
 		return out, nil
@@ -748,26 +742,20 @@ func (s *StrainService) Descendants(ctx context.Context, id int) ([]Descendant, 
 	if _, err := s.Get(ctx, id); err != nil {
 		return nil, err
 	}
-	rows, err := s.deps.DB.QueryContext(ctx, `
+	out, err := queryRows(ctx, s.deps.DB, "strain descendants", `
 		SELECT DISTINCT s.id, s.name, b.id, b.name
 		FROM strain_lineage sl
 		JOIN strain s ON s.id = sl.strain_id
 		JOIN breeder b ON b.id = s.breeder_id
-		WHERE sl.parent_strain_id = $1`, id)
-	if err != nil {
-		return nil, fmt.Errorf("strain descendants: %w", err)
-	}
-	defer rows.Close()
-	out := []Descendant{}
-	for rows.Next() {
+		WHERE sl.parent_strain_id = $1`, func(rows *sql.Rows) (Descendant, error) {
 		var d Descendant
 		if err := rows.Scan(&d.ID, &d.Name, &d.Breeder.ID, &d.Breeder.Name); err != nil {
-			return nil, fmt.Errorf("scan descendant: %w", err)
+			return Descendant{}, fmt.Errorf("scan descendant: %w", err)
 		}
-		out = append(out, d)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("strain descendants: %w", err)
+		return d, nil
+	}, id)
+	if err != nil {
+		return nil, err
 	}
 	if len(out) == 0 {
 		return out, nil
@@ -817,26 +805,20 @@ func (s *StrainService) RefreshCaches(ctx context.Context) error {
 
 // refreshStrains reloads the strain cache the web pages read.
 func refreshStrains(ctx context.Context, q querier, store *config.Store) error {
-	rows, err := q.QueryContext(ctx, `
+	out, err := queryRows(ctx, q, "list strains", `
 		SELECT s.id, s.name, s.breeder_id, COALESCE(b.name, ''), s.indica, s.sativa, s.autoflower, s.feminized,
 		       s.description, COALESCE(s.short_desc, ''), s.seed_count
 		FROM strain s LEFT JOIN breeder b ON s.breeder_id = b.id
-		ORDER BY s.name`)
-	if err != nil {
-		return fmt.Errorf("list strains: %w", err)
-	}
-	defer rows.Close()
-	var out []types.Strain
-	for rows.Next() {
+		ORDER BY s.name`, func(rows *sql.Rows) (types.Strain, error) {
 		var st types.Strain
 		if err := rows.Scan(&st.ID, &st.Name, &st.BreederID, &st.Breeder, &st.Indica, &st.Sativa,
 			&st.Autoflower, &st.Feminized, &st.Description, &st.ShortDescription, &st.SeedCount); err != nil {
-			return fmt.Errorf("scan strain: %w", err)
+			return types.Strain{}, fmt.Errorf("scan strain: %w", err)
 		}
-		out = append(out, st)
-	}
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("list strains: %w", err)
+		return st, nil
+	})
+	if err != nil {
+		return err
 	}
 	store.SetStrains(out)
 	return nil

@@ -282,25 +282,16 @@ func (s *ImageService) removeFiles(paths []string) {
 
 // queryImages returns the images matching where, newest first.
 func queryImages(ctx context.Context, deps Deps, where string, args ...any) ([]PlantImage, error) {
-	rows, err := deps.DB.QueryContext(ctx, fmt.Sprintf(`
+	return queryRows(ctx, deps.DB, "plant images", fmt.Sprintf(`
 		SELECT id, plant_id, image_path, COALESCE(image_description, ''), image_order, image_date
 		FROM plant_images WHERE %s
-		ORDER BY %s DESC, id DESC`, where, deps.Dialect.DayOf("image_date")), args...)
-	if err != nil {
-		return nil, fmt.Errorf("plant images: %w", err)
-	}
-	defer rows.Close()
-	out := []PlantImage{}
-	for rows.Next() {
-		var img PlantImage
-		if err := rows.Scan(&img.ID, &img.PlantID, &img.Path, &img.Description, &img.Order, &img.TakenOn); err != nil {
-			return nil, fmt.Errorf("scan image: %w", err)
-		}
-		img.Path = strings.ReplaceAll(img.Path, "\\", "/")
-		out = append(out, img)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("plant images: %w", err)
-	}
-	return out, nil
+		ORDER BY %s DESC, id DESC`, where, deps.Dialect.DayOf("image_date")),
+		func(rows *sql.Rows) (PlantImage, error) {
+			var img PlantImage
+			if err := rows.Scan(&img.ID, &img.PlantID, &img.Path, &img.Description, &img.Order, &img.TakenOn); err != nil {
+				return PlantImage{}, fmt.Errorf("scan image: %w", err)
+			}
+			img.Path = strings.ReplaceAll(img.Path, "\\", "/")
+			return img, nil
+		}, args...)
 }

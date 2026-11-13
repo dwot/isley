@@ -38,20 +38,12 @@ const breederSelect = `
 	SELECT b.id, b.name, (SELECT COUNT(*) FROM strain s WHERE s.breeder_id = b.id)
 	FROM breeder b`
 
-func scanBreeders(rows *sql.Rows) ([]Breeder, error) {
-	defer rows.Close()
-	out := []Breeder{}
-	for rows.Next() {
-		var b Breeder
-		if err := rows.Scan(&b.ID, &b.Name, &b.StrainCount); err != nil {
-			return nil, fmt.Errorf("scan breeder: %w", err)
-		}
-		out = append(out, b)
+func scanBreeder(rows *sql.Rows) (Breeder, error) {
+	var b Breeder
+	if err := rows.Scan(&b.ID, &b.Name, &b.StrainCount); err != nil {
+		return Breeder{}, fmt.Errorf("scan breeder: %w", err)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("list breeders: %w", err)
-	}
-	return out, nil
+	return b, nil
 }
 
 // List returns breeders by name, a page at a time (limit 0 means all),
@@ -67,21 +59,13 @@ func (s *BreederService) List(ctx context.Context, offset, limit int) ([]Breeder
 		q += " LIMIT $1 OFFSET $2"
 		args = append(args, limit, offset)
 	}
-	rows, err := s.deps.DB.QueryContext(ctx, q, args...)
-	if err != nil {
-		return nil, 0, fmt.Errorf("list breeders: %w", err)
-	}
-	out, err := scanBreeders(rows)
+	out, err := queryRows(ctx, s.deps.DB, "list breeders", q, scanBreeder, args...)
 	return out, total, err
 }
 
 // Get returns one breeder.
 func (s *BreederService) Get(ctx context.Context, id int) (Breeder, error) {
-	rows, err := s.deps.DB.QueryContext(ctx, breederSelect+" WHERE b.id = $1", id)
-	if err != nil {
-		return Breeder{}, fmt.Errorf("get breeder %d: %w", id, err)
-	}
-	out, err := scanBreeders(rows)
+	out, err := queryRows(ctx, s.deps.DB, fmt.Sprintf("get breeder %d", id), breederSelect+" WHERE b.id = $1", scanBreeder, id)
 	if err != nil {
 		return Breeder{}, err
 	}
@@ -200,23 +184,17 @@ func (s *BreederService) DeleteWithEverything(ctx context.Context, id int) error
 	if _, err := s.Get(ctx, id); err != nil {
 		return err
 	}
-	rows, err := s.deps.DB.QueryContext(ctx, `
-		SELECT p.id FROM plant p JOIN strain s ON s.id = p.strain_id WHERE s.breeder_id = $1`, id)
+	plants, err := queryRows(ctx, s.deps.DB, fmt.Sprintf("list breeder %d plants", id), `
+		SELECT p.id FROM plant p JOIN strain s ON s.id = p.strain_id WHERE s.breeder_id = $1`,
+		func(rows *sql.Rows) (int, error) {
+			var pid int
+			if err := rows.Scan(&pid); err != nil {
+				return 0, fmt.Errorf("scan plant: %w", err)
+			}
+			return pid, nil
+		}, id)
 	if err != nil {
-		return fmt.Errorf("list breeder %d plants: %w", id, err)
-	}
-	var plants []int
-	for rows.Next() {
-		var pid int
-		if err := rows.Scan(&pid); err != nil {
-			rows.Close()
-			return fmt.Errorf("scan plant: %w", err)
-		}
-		plants = append(plants, pid)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("list breeder %d plants: %w", id, err)
+		return err
 	}
 	ps := &PlantService{deps: s.deps}
 	for _, pid := range plants {
@@ -249,21 +227,16 @@ func (s *BreederService) DeleteWithEverything(ctx context.Context, id int) error
 
 // refreshBreeders reloads the breeder cache the web pages read.
 func refreshBreeders(ctx context.Context, q querier, store *config.Store) error {
-	rows, err := q.QueryContext(ctx, "SELECT id, name FROM breeder ORDER BY id")
+	out, err := queryRows(ctx, q, "list breeders", "SELECT id, name FROM breeder ORDER BY id",
+		func(rows *sql.Rows) (types.Breeder, error) {
+			var b types.Breeder
+			if err := rows.Scan(&b.ID, &b.Name); err != nil {
+				return types.Breeder{}, fmt.Errorf("scan breeder: %w", err)
+			}
+			return b, nil
+		})
 	if err != nil {
-		return fmt.Errorf("list breeders: %w", err)
-	}
-	defer rows.Close()
-	var out []types.Breeder
-	for rows.Next() {
-		var b types.Breeder
-		if err := rows.Scan(&b.ID, &b.Name); err != nil {
-			return fmt.Errorf("scan breeder: %w", err)
-		}
-		out = append(out, b)
-	}
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("list breeders: %w", err)
+		return err
 	}
 	store.SetBreeders(out)
 	return nil

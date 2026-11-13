@@ -124,22 +124,16 @@ func listSmokeCriteria(ctx context.Context, q querier, activeOnly bool) ([]Smoke
 	if activeOnly {
 		query += " WHERE active = 1"
 	}
-	rows, err := q.QueryContext(ctx, query+" ORDER BY sort_order, name, id")
-	if err != nil {
-		return nil, fmt.Errorf("list smoke criteria: %w", err)
-	}
-	defer rows.Close()
-	out := []SmokeCriterion{}
-	for rows.Next() {
-		var c SmokeCriterion
-		var active int
-		if err := rows.Scan(&c.ID, &c.Name, &c.SortOrder, &active); err != nil {
-			return nil, fmt.Errorf("scan smoke criterion: %w", err)
-		}
-		c.Active = active == 1
-		out = append(out, c)
-	}
-	return out, rows.Err()
+	return queryRows(ctx, q, "list smoke criteria", query+" ORDER BY sort_order, name, id",
+		func(rows *sql.Rows) (SmokeCriterion, error) {
+			var c SmokeCriterion
+			var active int
+			if err := rows.Scan(&c.ID, &c.Name, &c.SortOrder, &active); err != nil {
+				return SmokeCriterion{}, fmt.Errorf("scan smoke criterion: %w", err)
+			}
+			c.Active = active == 1
+			return c, nil
+		})
 }
 
 func checkCriterionName(v *Validation, name string) {
@@ -318,24 +312,18 @@ func (s *SmokeReportService) Get(ctx context.Context, id int) (SmokeReport, erro
 }
 
 func (s *SmokeReportService) query(ctx context.Context, where string, arg int) ([]SmokeReport, error) {
-	rows, err := s.deps.DB.QueryContext(ctx, `
+	out, err := queryRows(ctx, s.deps.DB, "list smoke reports", `
 		SELECT id, plant_id, report_date, consumption_method, rating, description
-		FROM smoke_report WHERE `+where, arg)
-	if err != nil {
-		return nil, fmt.Errorf("list smoke reports: %w", err)
-	}
-	defer rows.Close()
-	out := []SmokeReport{}
-	for rows.Next() {
+		FROM smoke_report WHERE `+where, func(rows *sql.Rows) (SmokeReport, error) {
 		var r SmokeReport
 		if err := rows.Scan(&r.ID, &r.PlantID, &r.ReportDate, &r.ConsumptionMethod, &r.Rating, &r.Description); err != nil {
-			return nil, fmt.Errorf("scan smoke report: %w", err)
+			return SmokeReport{}, fmt.Errorf("scan smoke report: %w", err)
 		}
 		r.Scores = []SmokeScore{}
-		out = append(out, r)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("list smoke reports: %w", err)
+		return r, nil
+	}, arg)
+	if err != nil {
+		return nil, err
 	}
 	if len(out) == 0 {
 		return out, nil

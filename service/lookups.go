@@ -437,62 +437,52 @@ func existingIDs(ctx context.Context, q querier, table string, ids []int) (map[i
 	for i, id := range ids {
 		args[i] = id
 	}
-	rows, err := q.QueryContext(ctx,
-		fmt.Sprintf("SELECT id FROM %s WHERE id IN (%s)", table, Placeholders(1, len(ids))), args...)
+	found, err := queryRows(ctx, q, "look up "+table+" ids",
+		fmt.Sprintf("SELECT id FROM %s WHERE id IN (%s)", table, Placeholders(1, len(ids))),
+		func(rows *sql.Rows) (int, error) {
+			var id int
+			if err := rows.Scan(&id); err != nil {
+				return 0, fmt.Errorf("scan %s id: %w", table, err)
+			}
+			return id, nil
+		}, args...)
 	if err != nil {
-		return nil, fmt.Errorf("look up %s ids: %w", table, err)
+		return nil, err
 	}
-	defer rows.Close()
-	found := map[int]bool{}
-	for rows.Next() {
-		var id int
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("scan %s id: %w", table, err)
-		}
-		found[id] = true
+	out := map[int]bool{}
+	for _, id := range found {
+		out[id] = true
 	}
-	return found, rows.Err()
+	return out, nil
 }
 
 func listStatuses(ctx context.Context, q querier) ([]Status, error) {
-	rows, err := q.QueryContext(ctx,
-		"SELECT id, status, status_order, vpd_low, vpd_high FROM plant_status ORDER BY status_order, id")
-	if err != nil {
-		return nil, fmt.Errorf("list statuses: %w", err)
-	}
-	defer rows.Close()
-	var out []Status
-	for rows.Next() {
-		var st Status
-		var name string
-		var low, high sql.NullFloat64
-		if err := rows.Scan(&st.ID, &name, &st.Order, &low, &high); err != nil {
-			return nil, fmt.Errorf("scan status: %w", err)
-		}
-		st.Name = StatusName(name)
-		st.VPDLowKPa, st.VPDHighKPa = nullFloat(low), nullFloat(high)
-		out = append(out, st)
-	}
-	return out, rows.Err()
+	return queryRows(ctx, q, "list statuses",
+		"SELECT id, status, status_order, vpd_low, vpd_high FROM plant_status ORDER BY status_order, id",
+		func(rows *sql.Rows) (Status, error) {
+			var st Status
+			var name string
+			var low, high sql.NullFloat64
+			if err := rows.Scan(&st.ID, &name, &st.Order, &low, &high); err != nil {
+				return Status{}, fmt.Errorf("scan status: %w", err)
+			}
+			st.Name = StatusName(name)
+			st.VPDLowKPa, st.VPDHighKPa = nullFloat(low), nullFloat(high)
+			return st, nil
+		})
 }
 
 func listMetrics(ctx context.Context, q querier) ([]Metric, error) {
-	rows, err := q.QueryContext(ctx, "SELECT id, name, unit, lock FROM metric ORDER BY id")
-	if err != nil {
-		return nil, fmt.Errorf("list metrics: %w", err)
-	}
-	defer rows.Close()
-	var out []Metric
-	for rows.Next() {
-		var m Metric
-		var locked sql.NullBool
-		if err := rows.Scan(&m.ID, &m.Name, &m.Unit, &locked); err != nil {
-			return nil, fmt.Errorf("scan metric: %w", err)
-		}
-		m.BuiltIn = locked.Bool
-		out = append(out, m)
-	}
-	return out, rows.Err()
+	return queryRows(ctx, q, "list metrics", "SELECT id, name, unit, lock FROM metric ORDER BY id",
+		func(rows *sql.Rows) (Metric, error) {
+			var m Metric
+			var locked sql.NullBool
+			if err := rows.Scan(&m.ID, &m.Name, &m.Unit, &locked); err != nil {
+				return Metric{}, fmt.Errorf("scan metric: %w", err)
+			}
+			m.BuiltIn = locked.Bool
+			return m, nil
+		})
 }
 
 func listActivityTypes(ctx context.Context, q querier) ([]ActivityType, error) {
