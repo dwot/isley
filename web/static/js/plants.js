@@ -140,6 +140,27 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ----- Filter + Sort -----
+    // The value a sort key stands for. The header columns col1 and col2, and
+    // the "day" dropdown option, mean different things in different views
+    // (see headerToDropdown/dropdownToHeader above), so they resolve here.
+    function plantSortValue(p, key) {
+        switch (key) {
+            case "name":   return p.name;
+            case "strain": return p.strain_name;
+            case "zone":   return p.zone_name;
+            case "status": return p.status;
+            case "weight": return p.harvest_weight;
+            // A plant that has never been watered counts as the longest ago.
+            case "water":  return p.days_since_last_watering ?? Infinity;
+            case "day":    return currentView === "harvested" || currentView === "dead" ? p.harvest_date : p.current_day;
+            case "col1":   return currentView === "dead" ? p.harvest_date
+                                : currentView === "harvested" ? p.harvest_weight
+                                : p.current_day;
+            case "col2":   return currentView === "harvested" ? p.harvest_date : p.current_day;
+            default:       return null;
+        }
+    }
+
     function applyFilters() {
         let data = [...allPlants];
         const query = searchInput.value.toLowerCase().trim();
@@ -154,70 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Use table header sort if active, otherwise use dropdown
         const { key: sortKey, asc: sortAsc } = sortableTable.getSort();
-
-        data.sort((a, b) => {
-            let va, vb;
-            switch (sortKey) {
-                case "name":
-                    va = (a.name || "").toLowerCase();
-                    vb = (b.name || "").toLowerCase();
-                    return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "day":
-                    if (currentView === "harvested" || currentView === "dead") {   // harvest / dead date
-                        va = a.harvest_date || "";
-                        vb = b.harvest_date || "";
-                        return sortAsc ? (va < vb ? -1 : va > vb ? 1 : 0) : (vb < va ? -1 : vb > va ? 1 : 0);
-                    }
-                    va = a.current_day || 0;
-                    vb = b.current_day || 0;
-                    return sortAsc ? va - vb : vb - va;
-                case "weight":
-                    va = a.harvest_weight || 0;
-                    vb = b.harvest_weight || 0;
-                    return sortAsc ? va - vb : vb - va;
-                case "col1":
-                    if (currentView === "dead") {   // col1 is the dead date
-                        va = a.harvest_date || "";
-                        vb = b.harvest_date || "";
-                        return sortAsc ? (va < vb ? -1 : va > vb ? 1 : 0) : (vb < va ? -1 : vb > va ? 1 : 0);
-                    }
-                    if (currentView === "harvested") {
-                        va = a.harvest_weight || 0;
-                        vb = b.harvest_weight || 0;
-                    } else {
-                        va = a.current_day || 0;
-                        vb = b.current_day || 0;
-                    }
-                    return sortAsc ? va - vb : vb - va;
-                case "col2":
-                    if (currentView === "harvested") {
-                        va = a.harvest_date || "";
-                        vb = b.harvest_date || "";
-                    } else {
-                        va = a.current_day || 0;
-                        vb = b.current_day || 0;
-                    }
-                    return sortAsc ? (va < vb ? -1 : va > vb ? 1 : 0) : (vb < va ? -1 : vb > va ? 1 : 0);
-                case "strain":
-                    va = (a.strain_name || "").toLowerCase();
-                    vb = (b.strain_name || "").toLowerCase();
-                    return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "zone":
-                    va = (a.zone_name || "").toLowerCase();
-                    vb = (b.zone_name || "").toLowerCase();
-                    return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "status":
-                    va = (a.status || "").toLowerCase();
-                    vb = (b.status || "").toLowerCase();
-                    return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "water":
-                    va = a.days_since_last_watering ?? 999;
-                    vb = b.days_since_last_watering ?? 999;
-                    return sortAsc ? va - vb : vb - va;
-                default:
-                    return 0;
-            }
-        });
+        data = list.sort(data, sortKey, sortAsc, plantSortValue);
 
         resultCount.textContent = pluralize(data.length, "plant");
 
