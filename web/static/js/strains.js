@@ -82,30 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Use table header sort if active, otherwise use dropdown
         const { key, asc } = sortableTable.getSort();
-        data.sort((a, b) => {
-            let va, vb;
-            switch (key) {
-                case "name":
-                    va = (a.name || "").toLowerCase();
-                    vb = (b.name || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "breeder":
-                    va = (a.breeder || "").toLowerCase();
-                    vb = (b.breeder || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "indica":
-                    return asc ? a.indica - b.indica : b.indica - a.indica;
-                case "sativa":
-                    return asc ? a.sativa - b.sativa : b.sativa - a.sativa;
-                case "seeds":
-                    return asc ? a.seed_count - b.seed_count : b.seed_count - a.seed_count;
-                case "feminized":
-                    if (a.feminized === b.feminized) return 0;
-                    return asc ? (a.feminized ? 1 : -1) : (a.feminized ? -1 : 1);
-                default:
-                    return 0;
-            }
-        });
+        data = list.sort(data, key, asc, (s, k) => k === "seeds" ? s.seed_count : s[k]);
 
         resultCount.textContent = pluralize(data.length, "strain");
 
