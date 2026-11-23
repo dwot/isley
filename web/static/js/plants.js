@@ -14,7 +14,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const clearBtn = document.getElementById("clearFilters");
     const resultCount = document.getElementById("resultCount");
     const viewButtons = document.querySelectorAll(".view-button");
-    const layoutButtons = document.querySelectorAll(".layout-toggle");
     const headerDynamic1 = document.getElementById("dynamicHeader1");
     const headerDynamic2 = document.getElementById("dynamicHeader2");
     const headerActions = document.getElementById("dynamicHeaderActions");
@@ -31,7 +30,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const statusIdByName = new Map(statusOptions.map(s => [s.status, s.id]));
 
     let currentView = "living";
-    let currentLayout = localStorage.getItem("plantsLayout") || "cards";
     let allPlants = [];
 
     // ----- Table header sort click -----
@@ -57,11 +55,7 @@ document.addEventListener("DOMContentLoaded", () => {
         onChange: applyFilters,
     });
 
-    // Set initial layout button state
-    layoutButtons.forEach(b => {
-        b.classList.toggle("active", b.dataset.layout === currentLayout);
-    });
-    syncLayoutVisibility();
+    list.layoutToggle({ cardsEl: cardsContainer, tableEl: tableWrap, storageKey: "plantsLayout" });
 
     // ----- Fetch plants -----
     async function fetchPlants(view, checkIfEmpty = false) {
@@ -398,27 +392,6 @@ document.addEventListener("DOMContentLoaded", () => {
             </tr>`;
         }).join("");
     }
-
-    // ----- Layout switching -----
-    function syncLayoutVisibility() {
-        if (currentLayout === "cards") {
-            cardsContainer.style.display = "";
-            tableWrap.style.display = "none";
-        } else {
-            cardsContainer.style.display = "none";
-            tableWrap.style.display = "";
-        }
-    }
-
-    layoutButtons.forEach(btn => {
-        btn.addEventListener("click", () => {
-            currentLayout = btn.dataset.layout;
-            localStorage.setItem("plantsLayout", currentLayout);
-            layoutButtons.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-            syncLayoutVisibility();
-        });
-    });
 
     // ----- Card click delegation -----
     cardsContainer.addEventListener("click", (e) => {
