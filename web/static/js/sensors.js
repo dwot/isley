@@ -76,46 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Use table header sort if active, otherwise use dropdown
         const { key, asc } = sortableTable.getSort();
-
-        data.sort((a, b) => {
-            let va, vb;
-            switch (key) {
-                case "name":
-                    va = (a.name || "").toLowerCase();
-                    vb = (b.name || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "zone":
-                    va = (a.zone || "").toLowerCase();
-                    vb = (b.zone || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "source":
-                    va = (a.source || "").toLowerCase();
-                    vb = (b.source || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "device":
-                    va = (a.device || "").toLowerCase();
-                    vb = (b.device || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "type":
-                    va = (a.type || "").toLowerCase();
-                    vb = (b.type || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "unit":
-                    va = (a.unit || "").toLowerCase();
-                    vb = (b.unit || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "visibility":
-                    va = (a.visibility || "").toLowerCase();
-                    vb = (b.visibility || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "updated":
-                    va = a.update_dt || "";
-                    vb = b.update_dt || "";
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                default:
-                    return 0;
-            }
-        });
+        data = list.sort(data, key, asc, (s, k) => k === "updated" ? s.update_dt : s[k]);
 
         resultCount.textContent = pluralize(data.length, "sensor");
 
