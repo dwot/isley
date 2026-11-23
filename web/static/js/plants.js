@@ -169,9 +169,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const status = filterStatus.value;
 
         data = list.filterByText(data, query, ["name", "strain_name", "breeder_name", "zone_name"]);
-        if (zone) data = data.filter(p => p.zone_name === zone);
-        if (breeder) data = data.filter(p => p.breeder_name === breeder);
-        if (status) data = data.filter(p => p.status === status);
+        data = list.filterBySelect(data, zone, "zone_name");
+        data = list.filterBySelect(data, breeder, "breeder_name");
+        data = list.filterBySelect(data, status, "status");
 
         // Use table header sort if active, otherwise use dropdown
         const { key: sortKey, asc: sortAsc } = sortableTable.getSort();

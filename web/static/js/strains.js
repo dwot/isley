@@ -66,9 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const feminized = filterFeminized.value;
 
         data = list.filterByText(data, query, ["name", "breeder", "short_desc", "lineage"]);
-        if (breeder) {
-            data = data.filter(s => s.breeder === breeder);
-        }
+        data = list.filterBySelect(data, breeder, "breeder");
         if (type === "auto") {
             data = data.filter(s => s.autoflower);
         } else if (type === "photo") {

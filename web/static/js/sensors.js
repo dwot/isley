@@ -64,15 +64,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const visibility = filterVisibility.value;
 
         data = list.filterByText(data, query, ["name", "zone", "source", "device", "type", "unit"]);
-        if (zone) {
-            data = data.filter(s => s.zone === zone);
-        }
-        if (source) {
-            data = data.filter(s => s.source === source);
-        }
-        if (visibility) {
-            data = data.filter(s => s.visibility === visibility);
-        }
+        data = list.filterBySelect(data, zone, "zone");
+        data = list.filterBySelect(data, source, "source");
+        data = list.filterBySelect(data, visibility, "visibility");
 
         // Use table header sort if active, otherwise use dropdown
         const { key, asc } = sortableTable.getSort();
