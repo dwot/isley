@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The markdown preview on the strain add/edit pages no longer lets a quote or a
+  `javascript:` link target in the description text alter the preview's markup.
+
 ### Security
 
 ## [2.8.1] - 2026-12-03

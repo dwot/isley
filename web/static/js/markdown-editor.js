@@ -51,13 +51,21 @@
 
     // ----- Preview -----
 
+    // A link target goes inside href="...". Keep a quote in it from ending the
+    // attribute, and don't let a link run script: javascript:, vbscript: and
+    // data: targets become "#". Browsers ignore whitespace and control
+    // characters inside a scheme ("java\tscript:"), so ignore them in the check.
+    function safeHref(url) {
+        const target = url.trim();
+        if (/^(javascript|vbscript|data):/i.test(target.replace(/[\s\u0000-\u001f]/g, ''))) return '#';
+        return target.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     // A small client-side render, good enough for a live preview. The saved
     // description is rendered by the server (markdownify).
     function toHtml(md) {
-        let html = md;
-
         // Escape HTML first
-        html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        let html = esc(md);
 
         // Headers
         html = html.replace(/^######\s+(.+)$/gm, '<h6>$1</h6>');
@@ -73,7 +81,8 @@
         html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
 
         // Links
-        html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+        html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) =>
+            `<a href="${safeHref(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`);
 
         // Inline code
         html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
