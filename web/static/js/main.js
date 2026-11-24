@@ -483,7 +483,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const img = document.createElement("img");
         img.id = `${videoId}-img`;
         img.src = imageUrl;
-        img.alt = esc(stream.name);
+        img.alt = stream.name;
         img.loading = "lazy";
         img.addEventListener("error", () => { img.style.display = "none"; });
         thumb.appendChild(img);
@@ -510,7 +510,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const newImg = document.createElement("img");
             // Cache-bust so we get the latest grab after streaming
             newImg.src = imageUrl + "?t=" + Date.now();
-            newImg.alt = esc(stream.name);
+            newImg.alt = stream.name;
             newImg.loading = "lazy";
             newImg.addEventListener("error", () => { newImg.style.display = "none"; });
             thumb.appendChild(newImg);
