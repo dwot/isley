@@ -682,11 +682,4 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         return link;
     }
-
-    function esc(str) {
-        if (!str) return '';
-        const d = document.createElement('div');
-        d.textContent = str;
-        return d.innerHTML;
-    }
 });
