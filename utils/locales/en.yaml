@@ -795,8 +795,6 @@ failed_to_decorate_image: "Failed to save image changes"
 error_deleting_image: "Error deleting image"
 image_deleted_successfully: "Image deleted successfully"
 error_recording_activity: "Error recording activity"
-edit_modal_not_found: "Edit dialog not found"
-edit_modal_inputs_not_found: "Edit dialog inputs not found"
 
 # Smoke report criteria — Settings UI (Task 7)
 title_smoke_criteria: "Smoke Report Criteria"

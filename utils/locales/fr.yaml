@@ -835,8 +835,6 @@ failed_to_decorate_image: "Échec de l'enregistrement des modifications de l'ima
 error_deleting_image: "Erreur lors de la suppression de l'image"
 image_deleted_successfully: "Image supprimée avec succès"
 error_recording_activity: "Erreur lors de l'enregistrement de l'activité"
-edit_modal_not_found: "Boîte de dialogue de modification introuvable"
-edit_modal_inputs_not_found: "Champs de la boîte de dialogue de modification introuvables"
 
 # Smoke report criteria — Settings UI (Task 7)
 title_smoke_criteria: "Critères de dégustation"

@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The unused plant status ribbon (script, styles and two translation strings). The
+  plant timeline replaced it and nothing has rendered it since.
+
 ### Fixed
 
 - Plant page: the timeline can add earlier stages again. On a plant created in a
