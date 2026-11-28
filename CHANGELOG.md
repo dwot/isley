@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Plant page: the timeline can add earlier stages again. On a plant created in a
+  later stage (Veg, say), clicking an earlier stage that has no entry now logs it,
+  dated between its neighbours, and a second click edits the date. Clicking did
+  nothing since the timeline replaced the status ribbon.
+
 ### Security
 
 ## [2.8.0] - 2026-12-01
