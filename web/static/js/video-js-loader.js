@@ -25,6 +25,7 @@
             const timer = setTimeout(function () {
                 if (settled) return;
                 settled = true;
+                script.remove();
                 reject(new Error("Video.js load timed out"));
             }, 15000);
 

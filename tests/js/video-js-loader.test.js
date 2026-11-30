@@ -119,3 +119,18 @@ test("rejects when the script never loads", async () => {
     for (const fn of timers.values()) fn();
     await expectation;
 });
+
+test("removes the script on timeout so a retry does not accumulate tags", async () => {
+    const { window, head, timers } = harness();
+    const pending = window.IsleyVideoJs.load();
+    const expectation = assert.rejects(pending, /timed out/i);
+
+    for (const fn of timers.values()) fn();
+    await expectation;
+    await Promise.resolve();
+
+    assert.equal(head.children.filter((el) => el.tagName === "script").length, 0);
+
+    window.IsleyVideoJs.load();
+    assert.equal(head.children.filter((el) => el.tagName === "script").length, 1);
+});
