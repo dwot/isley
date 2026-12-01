@@ -9,27 +9,8 @@
 <div class="container" data-poll-interval="{{ .pollInterval }}">
     <h1 class="visually-hidden">{{ .lcl.title_dashboard }}</h1>
 
-    <!-- Summary Bar -->
-    <div id="dashSummary" class="dash-summary"></div>
-
-    <!-- Calendar: this month's activities, stage changes, starts and harvests -->
-    <section id="dashCalendar" class="dash-calendar" aria-labelledby="dashCalendarTitle">
-        <div class="dash-group-header">
-            <button type="button" class="dash-group-title dash-calendar-toggle" aria-expanded="true" aria-controls="dashCalendarBody">
-                <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
-                <span id="dashCalendarTitle">{{ .lcl.calendar_title }}</span>
-                <i class="fa-solid fa-chevron-down dash-calendar-chevron" aria-hidden="true"></i>
-            </button>
-            <a href="/activities?view=calendar" class="dash-group-link" id="dashCalendarLink">{{ .lcl.calendar_open }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-        </div>
-        <div id="dashCalendarBody" class="dash-calendar-body">
-            <div id="dashCalendarGrid" class="dash-calendar-grid"></div>
-            <div id="dashCalendarDay" class="dash-calendar-day" aria-live="polite"></div>
-        </div>
-    </section>
-
-    <!-- Zone Sections -->
-    <div id="dashZones"></div>
+    <!-- Widgets: dashboard/shell.js draws them from the layout -->
+    <div id="dashWidgets" class="dash-widgets"></div>
 
     <!-- Empty state -->
     <div id="dashEmpty" class="dash-empty" style="display:none;">
@@ -38,9 +19,12 @@
     </div>
 </div>
 
-<script src="{{ asset "/static/js/main.js" }}"></script>
 <script src="{{ asset "/static/js/isley-calendar.js" }}"></script>
-<script src="{{ asset "/static/js/dashboard-calendar.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/core.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-summary.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-calendar.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-zones.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/shell.js" }}"></script>
 
 <!--Embed the footer.html template at this location-->
 {{ template "common/footer.html" .}}

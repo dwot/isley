@@ -242,7 +242,7 @@ jobs:
       # check catches a broken front-end script before it ships, since no
       # Go test loads web/static/js.
       - name: Syntax check front-end scripts
-        run: for f in web/static/js/*.js; do node --check "$f" || exit 1; done
+        run: find web/static/js -name '*.js' -print0 | xargs -0 -n1 node --check
 
       - name: Test
         run: |

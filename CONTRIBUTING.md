@@ -89,7 +89,7 @@ and nothing to install. CI runs both of these, so run them before pushing a
 JavaScript change:
 
 ```bash
-for f in web/static/js/*.js; do node --check "$f"; done
+find web/static/js -name '*.js' -print0 | xargs -0 -n1 node --check
 node --test 'tests/js/*.test.js'
 ```
 
@@ -237,6 +237,8 @@ isley/
 **Templates:** Gin loads Go HTML templates from `web/templates/`. Localized strings come from YAML files in `utils/locales/` and are passed to templates as `.lcl`.
 
 **Styling and themes:** Styles are split by area in `web/static/css/` (`base.css`, `lists.css`, `plants.css`, `plant.css`, `strains.css`, `dashboard.css`, `smoke-reports.css`, `settings.css`, `calendar.css`), all linked from `common/header.html`. The list pages share the `.list-*` classes in `lists.css`; a new list page uses those. No stylesheet names a colour, a corner radius or a font; they use the tokens in `web/static/css/tokens.css`, and `bootstrap-bridge.css` points Bootstrap at the same tokens. For a tint or a darker shade, mix it from a token with `color-mix()`. A theme is one file in `web/static/css/themes/`: its file name is its id, it starts with a `/* theme: Name` / `modes: light dark */` comment, and it restates the tokens it changes under `[data-theme="<id>"]` and `[data-theme="<id>"][data-bs-theme="dark"]` (see `walnut.css`). Adding the file is all it takes; `theme/theme.go` finds it at startup and the build fails its tests if the header is wrong. A token added to `tokens.css` also goes in the list in `theme/tokens.go`, with the kind of value it takes, so theme packages (`docs/themes.md`) can set it; a test fails until it does. JavaScript that paints with theme colours (charts) reads them with `IsleyTheme.color("--token")` and repaints on the `isley:themechange` event.
+
+**Dashboard widgets:** The dashboard is a list of widgets drawn by `web/static/js/dashboard/shell.js` from a layout (for now `IsleyDashboard.DEFAULT_LAYOUT` in `dashboard/core.js`). A widget is one file, `dashboard/widget-<type>.js`, that calls `IsleyDashboard.register(type, { create(el, config, data) { ...; return { update(data) {} }; } })`. The shell fetches living plants, grouped sensors and streams once per polling interval and passes the same `data` to every widget; a widget updates its numbers in place in `update` rather than redrawing. A widget that needs other data (calendar events, history) fetches it itself. Load the new file from `views/index.html` before `shell.js`.
 
 **Environment variables:** Application behavior is configured via `ISLEY_*` environment variables (see README). Set `GIN_MODE=debug` during development for verbose logging.
 

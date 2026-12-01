@@ -535,3 +535,39 @@
     .dash-zone-header { flex-wrap: wrap; }
     .dash-zone-meta { margin-left: 0; margin-top: 0.35rem; width: 100%; }
 }
+
+/* Widgets (dashboard/shell.js): a 12-column grid; each widget spans
+   --dash-widget-width columns, and all of them on a phone. Vertical
+   spacing comes from the widgets' own bottom margins. */
+.dash-widgets {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 1rem;
+}
+.dash-widget {
+    grid-column: span var(--dash-widget-width, 12);
+    min-width: 0;
+}
+/* A grid item's margin doesn't merge with the footer's the way the old
+   block layout's did, so the last widget's bottom margin moves to the grid,
+   where it merges as before. */
+.dash-widgets {
+    margin-bottom: 2.5rem;
+}
+.dash-widget:last-child > :last-child,
+.dash-widget:last-child .dash-zone:last-child {
+    margin-bottom: 0;
+}
+.dash-widget-error {
+    margin-bottom: 2rem;
+    padding: 1rem;
+    border: 1px dashed var(--color-card-border);
+    border-radius: var(--radius-xl);
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+@media (max-width: 767.98px) {
+    .dash-widget {
+        grid-column: 1 / -1;
+    }
+}
