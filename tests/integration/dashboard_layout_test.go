@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -152,4 +153,81 @@ func TestDashboardLayout_WritesNeedLogin(t *testing.T) {
 	var n int
 	require.NoError(t, db.QueryRow(`SELECT COUNT(*) FROM settings WHERE name = $1`, service.DashboardLayoutSetting).Scan(&n))
 	assert.Zero(t, n)
+}
+
+func TestDashboardLayout_WidgetSettings(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	testutil.SeedAdmin(t, db, "dash-pw")
+	c := server.LoginAsAdmin(t, "dash-pw")
+	csrf := c.FetchMetaCSRFToken("/")
+
+	good := service.DashboardLayout{Version: 1, Widgets: []service.DashboardWidget{
+		{ID: "p", Type: "plants", Variant: "table", Width: 6, Settings: map[string]any{"zone_id": 2}},
+		{ID: "s", Type: "sensors", Variant: "sparkline", Width: 6, Settings: map[string]any{"sensor_ids": []int{3, 4}, "range": "7d"}},
+		{ID: "z", Type: "zones", Width: 12, Settings: map[string]any{"zone_id": 1}},
+		{ID: "c", Type: "calendar", Width: 4, Settings: map[string]any{"zone_id": 1}},
+	}}
+	resp := c.SessionPutJSON(t, "/dashboard/layout", csrf, good)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+	got := decodeLayout(t, c.Get("/dashboard/layout"))
+	require.Len(t, got.Layout.Widgets, 4)
+	assert.Equal(t, "table", got.Layout.Widgets[0].Variant)
+	assert.Equal(t, "7d", got.Layout.Widgets[1].Settings["range"])
+
+	bad := service.DashboardLayout{Version: 1, Widgets: []service.DashboardWidget{
+		{ID: "a", Type: "plants", Width: 6, Settings: map[string]any{"zone_id": 0}},
+		{ID: "b", Type: "plants", Width: 6, Settings: map[string]any{"zone_id": 1.5}},
+		{ID: "c", Type: "sensors", Width: 6, Settings: map[string]any{"sensor_ids": []int{3, 3}}},
+		{ID: "d", Type: "sensors", Width: 6, Settings: map[string]any{"sensor_ids": "3,4"}},
+		{ID: "e", Type: "sensors", Width: 6, Settings: map[string]any{"range": "1y"}},
+		{ID: "f", Type: "summary", Width: 6, Settings: map[string]any{"zone_id": 1}},
+	}}
+	resp = c.SessionPutJSON(t, "/dashboard/layout", csrf, bad)
+	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	fields := decodeLayout(t, resp).Fields
+	for _, f := range []string{
+		"widgets[0].settings.zone_id", "widgets[1].settings.zone_id", "widgets[2].settings.sensor_ids",
+		"widgets[3].settings.sensor_ids", "widgets[4].settings.range", "widgets[5].settings.zone_id",
+	} {
+		assert.Contains(t, fields, f)
+	}
+}
+
+func TestSensorSparklines(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	sensorID := testutil.SeedSensor(t, db, "ecowitt", "gw", "Soil.1")
+	now := time.Now().UTC()
+	for i, v := range []float64{30, 32, 50} {
+		_, err := db.Exec(`INSERT INTO sensor_data (sensor_id, value, create_dt) VALUES ($1, $2, $3)`,
+			sensorID, v, now.Add(time.Duration(i-3)*time.Hour).Format("2006-01-02 15:04:05"))
+		require.NoError(t, err)
+	}
+	testutil.SeedAdmin(t, db, "dash-pw")
+	c := server.LoginAsAdmin(t, "dash-pw")
+
+	resp := c.Get(fmt.Sprintf("/sensors/sparklines?ids=%d,99999&hours=24", sensorID))
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	var got struct {
+		Sensors map[string][][2]float64 `json:"sensors"`
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&got))
+	resp.Body.Close()
+	points := got.Sensors[fmt.Sprint(sensorID)]
+	require.Len(t, points, 3, "one bucket per reading here")
+	assert.Equal(t, 30.0, points[0][1])
+	assert.Equal(t, 50.0, points[2][1])
+	assert.NotContains(t, got.Sensors, "99999", "unknown sensors are left out")
+
+	for _, q := range []string{"", "ids=x", fmt.Sprintf("ids=%d&hours=0", sensorID), fmt.Sprintf("ids=%d&hours=500", sensorID)} {
+		resp := c.Get("/sensors/sparklines?" + q)
+		resp.Body.Close()
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode, q)
+	}
 }

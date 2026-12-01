@@ -137,6 +137,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const dayPanel = document.getElementById("activitiesCalendarDay");
     const urlParams = new URLSearchParams(location.search);
     const linkedDay = /^\d{4}-\d{2}-\d{2}$/.test(urlParams.get("day") || "") ? urlParams.get("day") : null;
+    // A dashboard calendar limited to one zone links here with its zone.
+    if (urlParams.get("zone_id") && [...filterZone.options].some((o) => o.value === urlParams.get("zone_id"))) {
+        filterZone.value = urlParams.get("zone_id");
+    }
     let calendar = null;
     let listLoaded = false;
 

@@ -15,9 +15,11 @@ import (
 func AddBasicRoutes(r *gin.RouterGroup, version string) {
 	r.GET("/", func(c *gin.Context) {
 		layout, _ := handlers.DashboardLayoutJSON(c)
+		store := handlers.ConfigStoreFromContext(c)
 		page(c, version, "views/index.html", "Dashboard", gin.H{
-			"pollInterval":    handlers.ConfigStoreFromContext(c).PollingInterval(),
+			"pollInterval":    store.PollingInterval(),
 			"dashboardLayout": layout,
+			"dashboardZones":  handlers.DashboardZonesJSON(store.Zones()),
 		})
 	})
 	r.GET("/dashboard/layout", handlers.GetDashboardLayout)
@@ -119,6 +121,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 	r.GET("/plants/dead", handlers.DeadPlantsHandler)
 	r.GET("/plants/by-strain/:strainID", handlers.PlantsByStrainHandler)
 	r.GET("/sensorData", handlers.ChartHandler)
+	r.GET("/sensors/sparklines", handlers.SensorSparklines)
 	r.GET("/sensors/grouped", func(c *gin.Context) {
 		groupedSensors := handlers.GetGroupedSensorsWithLatestReading(
 			c.Request.Context(), handlers.ServicesFromContext(c), handlers.SensorCacheServiceFromContext(c))

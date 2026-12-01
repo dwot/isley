@@ -11,7 +11,9 @@
 
     IsleyDashboard.register("calendar", {
         title: () => t("calendar_title", "Calendar"),
+        description: () => t("dash_widget_calendar_desc", "A month of activities, stage changes, starts and harvests, with the chosen day's entries."),
         icon: "fa-calendar-days",
+        settings: [{ key: "zone_id", kind: "zone", anyLabel: () => t("dash_all_zones", "All zones") }],
         create(widgetEl, config) {
             const uid = `dashCal${++count}`;
             // The first calendar keeps the key it had before widgets, so a
@@ -45,8 +47,10 @@
                 if (calendar) return;
                 calendar = new IsleyCalendar(section.querySelector(".dash-calendar-grid"), {
                     compact: true,
+                    filters: () => ({ zone_id: config.settings?.zone_id || "" }),
                     onSelect: (day, events, failed) => {
                         openLink.href = `/activities?view=calendar&day=${day}`;
+                        if (config.settings?.zone_id) openLink.href += `&zone_id=${config.settings.zone_id}`;
                         IsleyCalendar.renderDay(dayPanel, day, events, { failed });
                     },
                 });

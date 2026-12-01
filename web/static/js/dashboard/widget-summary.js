@@ -86,6 +86,7 @@
 
     IsleyDashboard.register("summary", {
         title: () => t("dash_widget_summary", "Summary"),
+        description: () => t("dash_widget_summary_desc", "Active plants, plants in flower, plants that need water, active sensors."),
         icon: "fa-gauge-high",
         hideWhenEmpty: true,
         create(widgetEl, config, data) {

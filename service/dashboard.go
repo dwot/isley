@@ -50,8 +50,74 @@ type dashboardWidgetType struct {
 
 var dashboardWidgetTypes = map[string]dashboardWidgetType{
 	"summary":  {},
-	"calendar": {},
-	"zones":    {},
+	"calendar": {Settings: map[string]func(any) error{"zone_id": checkPositiveInt}},
+	"zones":    {Settings: map[string]func(any) error{"zone_id": checkPositiveInt}},
+	"plants": {
+		Variants: []string{"cards", "table", "compact"},
+		Settings: map[string]func(any) error{"zone_id": checkPositiveInt},
+	},
+	"sensors": {
+		Variants: []string{"chips", "sparkline", "table"},
+		Settings: map[string]func(any) error{
+			"zone_id":    checkPositiveInt,
+			"sensor_ids": checkIDList(DashboardMaxSensors),
+			"range":      checkOneOf("6h", "24h", "7d"),
+		},
+	},
+}
+
+// DashboardMaxSensors caps how many sensors one widget may pick.
+const DashboardMaxSensors = 50
+
+// Setting values arrive as decoded JSON: numbers are float64.
+
+func asPositiveInt(v any) (int, bool) {
+	f, ok := v.(float64)
+	if !ok || f < 1 || f != float64(int(f)) {
+		return 0, false
+	}
+	return int(f), true
+}
+
+func checkPositiveInt(v any) error {
+	if _, ok := asPositiveInt(v); !ok {
+		return errors.New("must be a positive whole number")
+	}
+	return nil
+}
+
+func checkIDList(max int) func(any) error {
+	return func(v any) error {
+		list, ok := v.([]any)
+		if !ok {
+			return errors.New("must be a list of ids")
+		}
+		if len(list) > max {
+			return fmt.Errorf("has more than %d ids", max)
+		}
+		seen := map[int]bool{}
+		for _, item := range list {
+			id, ok := asPositiveInt(item)
+			if !ok {
+				return errors.New("must be a list of ids")
+			}
+			if seen[id] {
+				return errors.New("names an id twice")
+			}
+			seen[id] = true
+		}
+		return nil
+	}
+}
+
+func checkOneOf(options ...string) func(any) error {
+	return func(v any) error {
+		s, ok := v.(string)
+		if !ok || !contains(options, s) {
+			return fmt.Errorf("must be one of %v", options)
+		}
+		return nil
+	}
 }
 
 var dashboardWidths = map[int]bool{3: true, 4: true, 6: true, 8: true, 12: true}

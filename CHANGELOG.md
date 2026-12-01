@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   default" brings back the standard dashboard, which is what you get until
   you customize. The calendar widget stacks its day list under the month
   when it is narrow.
+- New dashboard widgets: **Plants** (cards, a table or a compact list) and
+  **Sensors** (tiles, cards with a 6 h / 24 h / 7 d history line, or a
+  table). "Add widget" opens a picker; each widget's gear sets its look,
+  width, and which zone it shows (Plants, Sensors, Zones and Calendar), and
+  a Sensors widget can show sensors you pick from any zone.
 
 ### Deprecated
 

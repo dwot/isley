@@ -3,10 +3,14 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"isley/logger"
+	"isley/model/types"
 	"isley/service"
 )
 
@@ -64,4 +68,78 @@ func ResetDashboardLayout(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"layout": service.DefaultDashboardLayout(), "saved": false})
+}
+
+// sparklinePoints is about how many points a sparkline gets.
+const sparklinePoints = 48
+
+// SensorSparklines serves GET /sensors/sparklines?ids=1,2,3&hours=24: a
+// short history for each sensor, averaged into about 48 buckets, for the
+// dashboard's sensor sparklines. At most DashboardMaxSensors ids; hours is
+// 1 to 168 (default 24). Unknown ids are left out.
+//
+//	{ "sensors": { "3": [[unixMillis, value], ...], ... } }
+func SensorSparklines(c *gin.Context) {
+	var ids []int
+	for _, part := range strings.Split(c.Query("ids"), ",") {
+		if id, err := strconv.Atoi(strings.TrimSpace(part)); err == nil && id > 0 {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 || len(ids) > service.DashboardMaxSensors {
+		apiBadRequest(c, "api_invalid_input")
+		return
+	}
+	hours := 24
+	if v := c.Query("hours"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 168 {
+			apiBadRequest(c, "api_invalid_input")
+			return
+		}
+		hours = n
+	}
+
+	svc := ServicesFromContext(c)
+	to := svc.TimeZones().Now(svc.Clock())
+	from := to.Add(-time.Duration(hours) * time.Hour)
+	bucket := time.Duration(hours) * time.Hour / sparklinePoints
+	if bucket < time.Minute {
+		bucket = time.Minute
+	}
+
+	out := map[string][][2]float64{}
+	for _, id := range ids {
+		buckets, err := svc.Sensors.Buckets(c.Request.Context(), id, from, to, bucket)
+		if err != nil {
+			if service.IsKind(err, service.KindNotFound) {
+				continue
+			}
+			logger.Log.WithField("handler", "SensorSparklines").WithError(err).WithField("sensor", id).Error("Failed to read sensor history")
+			apiInternalError(c, "api_sensor_query_failed")
+			return
+		}
+		points := make([][2]float64, 0, len(buckets))
+		for _, b := range buckets {
+			points = append(points, [2]float64{float64(b.Start.UnixMilli()), b.Avg})
+		}
+		out[strconv.Itoa(id)] = points
+	}
+	c.JSON(http.StatusOK, gin.H{"sensors": out})
+}
+
+// DashboardZonesJSON is the zone list the dashboard page embeds, [{id,
+// name}], so a widget can keep a zone id (stable across renames) and find
+// its name, which is how the dashboard's data groups things.
+func DashboardZonesJSON(zones []types.Zone) string {
+	type zone struct {
+		ID   uint   `json:"id"`
+		Name string `json:"name"`
+	}
+	out := make([]zone, len(zones))
+	for i, z := range zones {
+		out[i] = zone{ID: z.ID, Name: z.Name}
+	}
+	raw, _ := json.Marshal(out)
+	return string(raw)
 }

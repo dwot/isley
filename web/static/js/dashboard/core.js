@@ -6,7 +6,10 @@
  *
  *   IsleyDashboard.register("summary", {
  *       title: () => t("dash_widget_summary", "Summary"),  // for the editor
+ *       description: () => "...",     // one line, in the add-widget picker
  *       icon: "fa-gauge-high",
+ *       variants: [{ id: "cards", label: () => "Cards", icon: "fa-grip" }, ...],  // first is the default
+ *       settings: [{ key: "zone_id", kind: "zone" }, ...],  // see edit.js for the kinds
  *       hideWhenEmpty: true,          // nothing to draw when there are no zones or plants
  *       create(el, config, data) {    // draw into el; config is the layout entry
  *           ...
@@ -115,6 +118,19 @@
         };
     }
 
+    // The instance's zones, [{ id, name }], from the page. Widget settings
+    // keep a zone's id (stable across renames); the data groups by name.
+    let zoneList = [];
+    const setZones = (list) => { zoneList = Array.isArray(list) ? list : []; };
+    const zoneName = (id) => (id ? zoneList.find((z) => z.id === Number(id))?.name : undefined) || null;
+
+    // A short muted message inside a widget ("no plants in this zone").
+    function notice(message) {
+        const box = el("div", "dash-widget-notice");
+        box.textContent = message;
+        return box;
+    }
+
     window.IsleyDashboard = {
         DEFAULT_LAYOUT,
         WIDTHS: [3, 4, 6, 8, 12],
@@ -124,6 +140,10 @@
         makeData,
         zoneMap,
         sensorLookup,
+        setZones,
+        zones: () => zoneList,
+        zoneName,
+        notice,
         t,
         el,
         statusLabel,

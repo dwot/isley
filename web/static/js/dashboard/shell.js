@@ -21,6 +21,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const host = root.closest("[data-poll-interval]");
     const pollInterval = Math.max(15, parseInt(host?.dataset.pollInterval || "60", 10)) * 1000;
 
+    try { D.setZones(JSON.parse(root.dataset.zones || "[]")); } catch (e) { D.setZones([]); }
+
     let initialLayout = D.DEFAULT_LAYOUT;
     try {
         const parsed = JSON.parse(root.dataset.layout || "null");
@@ -115,6 +117,16 @@ document.addEventListener("DOMContentLoaded", async () => {
             return box;
         },
         remove: destroyWidget,
+        // Redraw one widget from a changed config, in the same place.
+        replace(box, config) {
+            const fresh = createWidget(config);
+            const entry = entries.get(box);
+            try { entry?.instance?.destroy?.(); } catch (e) { console.error("Dashboard widget destroy failed:", e); }
+            entries.delete(box);
+            root.replaceChild(fresh, box);
+            return fresh;
+        },
+        data: () => data,
         entry: (box) => entries.get(box),
         // The layout as it stands on the page, in page order.
         layout() {
