@@ -163,6 +163,39 @@
         };
     };
 
+    /**
+     * The cards/table switch on the plants and strains lists. Wires the
+     * .layout-toggle buttons, shows the container for the chosen layout and
+     * remembers the choice in localStorage under storageKey. Cards are the
+     * default. Call once, after both containers exist.
+     *
+     *   const layout = list.layoutToggle({ cardsEl, tableEl, storageKey: "plantsLayout" });
+     *   layout.current();   // "cards" or "table"
+     */
+    list.layoutToggle = function(opts) {
+        var buttons = document.querySelectorAll('.layout-toggle');
+        var layout = localStorage.getItem(opts.storageKey) || 'cards';
+
+        function show() {
+            opts.cardsEl.style.display = layout === 'cards' ? '' : 'none';
+            opts.tableEl.style.display = layout === 'cards' ? 'none' : '';
+            buttons.forEach(function(b) {
+                b.classList.toggle('active', b.dataset.layout === layout);
+            });
+        }
+
+        buttons.forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                layout = btn.dataset.layout;
+                localStorage.setItem(opts.storageKey, layout);
+                show();
+            });
+        });
+        show();
+
+        return { current: function() { return layout; } };
+    };
+
     // The "Filters" button on small screens shows how many filters are set,
     // since the filters themselves are folded away there. A filter counts
     // when it is off its first option (selects) or has a value (inputs).

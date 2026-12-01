@@ -11,7 +11,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const clearBtn = document.getElementById("clearFilters");
     const resultCount = document.getElementById("resultCount");
     const viewButtons = document.querySelectorAll(".view-button");
-    const layoutButtons = document.querySelectorAll(".layout-toggle");
 
     // ----- Table header sort click -----
     const sortableTable = new IsleySortableTable(sortBy, {
@@ -28,7 +27,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     let currentView = "in-stock";
-    let currentLayout = localStorage.getItem("strainsLayout") || "cards";
     let allStrains = [];
 
     // Delegated click handler for strain table rows (replaces inline onclick)
@@ -37,11 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (row) window.location = "/strain/" + row.dataset.strainId;
     });
 
-    // Set initial layout button state
-    layoutButtons.forEach(b => {
-        b.classList.toggle("active", b.dataset.layout === currentLayout);
-    });
-    syncLayoutVisibility();
+    list.layoutToggle({ cardsEl: cardsContainer, tableEl: tableWrap, storageKey: "strainsLayout" });
 
     // ----- Fetch strains -----
     async function fetchStrains(view) {
@@ -225,27 +219,6 @@ document.addEventListener("DOMContentLoaded", () => {
             </tr>`;
         }).join("");
     }
-
-    // ----- Layout switching -----
-    function syncLayoutVisibility() {
-        if (currentLayout === "cards") {
-            cardsContainer.style.display = "";
-            tableWrap.style.display = "none";
-        } else {
-            cardsContainer.style.display = "none";
-            tableWrap.style.display = "";
-        }
-    }
-
-    layoutButtons.forEach(btn => {
-        btn.addEventListener("click", () => {
-            currentLayout = btn.dataset.layout;
-            localStorage.setItem("strainsLayout", currentLayout);
-            layoutButtons.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-            syncLayoutVisibility();
-        });
-    });
 
     // ----- Card click delegation -----
     cardsContainer.addEventListener("click", (e) => {
