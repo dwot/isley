@@ -11,12 +11,6 @@
         return "★".repeat(n) + "☆".repeat(5 - n);
     }
 
-    function escapeHTML(s) {
-        const div = document.createElement("div");
-        div.textContent = s;
-        return div.innerHTML;
-    }
-
     function cureLabel(days) {
         if (days === undefined || days === null) return "";
         const weeks = Math.floor(days / 7);
@@ -33,7 +27,7 @@
         const scores = (r.scores || [])
             .map((s) =>
                 '<div class="smoke-score-line">' +
-                '  <span class="smoke-score-name">' + escapeHTML(s.name) + '</span>' +
+                '  <span class="smoke-score-name">' + esc(s.name) + '</span>' +
                 '  <span class="smoke-score-stars">' + stars(s.value) + '</span>' +
                 '</div>')
             .join("");
@@ -46,13 +40,13 @@
         return '' +
             '<div class="smoke-report-entry border-bottom pb-2 mb-2">' +
             '  <div class="d-flex justify-content-between align-items-center">' +
-            '    <span class="text-muted plant-mini-date">' + escapeHTML(r.report_date.slice(0, 10)) + '</span>' +
+            '    <span class="text-muted plant-mini-date">' + esc(r.report_date.slice(0, 10)) + '</span>' +
             '    <span class="smoke-report-rating">' + stars(r.rating) + " " + r.rating.toFixed(1) + '</span>' +
             '  </div>' +
-            '  <div class="text-muted small">' + escapeHTML(cureLabel(r.cure_days)) +
-            (r.consumption_method ? " &middot; " + escapeHTML(r.consumption_method) : "") + '</div>' +
+            '  <div class="text-muted small">' + esc(cureLabel(r.cure_days)) +
+            (r.consumption_method ? " &middot; " + esc(r.consumption_method) : "") + '</div>' +
             (scores ? '  <div class="small mt-1">' + scores + '</div>' : "") +
-            (r.description ? '  <div class="small mt-1 fst-italic">' + escapeHTML(r.description) + '</div>' : "") +
+            (r.description ? '  <div class="small mt-1 fst-italic">' + esc(r.description) + '</div>' : "") +
             '  <div class="text-end">' + editBtn + '</div>' +
             '</div>';
     }

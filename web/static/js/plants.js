@@ -14,7 +14,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const clearBtn = document.getElementById("clearFilters");
     const resultCount = document.getElementById("resultCount");
     const viewButtons = document.querySelectorAll(".view-button");
-    const layoutButtons = document.querySelectorAll(".layout-toggle");
     const headerDynamic1 = document.getElementById("dynamicHeader1");
     const headerDynamic2 = document.getElementById("dynamicHeader2");
     const headerActions = document.getElementById("dynamicHeaderActions");
@@ -31,7 +30,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const statusIdByName = new Map(statusOptions.map(s => [s.status, s.id]));
 
     let currentView = "living";
-    let currentLayout = localStorage.getItem("plantsLayout") || "cards";
     let allPlants = [];
 
     // ----- Table header sort click -----
@@ -57,11 +55,7 @@ document.addEventListener("DOMContentLoaded", () => {
         onChange: applyFilters,
     });
 
-    // Set initial layout button state
-    layoutButtons.forEach(b => {
-        b.classList.toggle("active", b.dataset.layout === currentLayout);
-    });
-    syncLayoutVisibility();
+    list.layoutToggle({ cardsEl: cardsContainer, tableEl: tableWrap, storageKey: "plantsLayout" });
 
     // ----- Fetch plants -----
     async function fetchPlants(view, checkIfEmpty = false) {
@@ -399,27 +393,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }).join("");
     }
 
-    // ----- Layout switching -----
-    function syncLayoutVisibility() {
-        if (currentLayout === "cards") {
-            cardsContainer.style.display = "";
-            tableWrap.style.display = "none";
-        } else {
-            cardsContainer.style.display = "none";
-            tableWrap.style.display = "";
-        }
-    }
-
-    layoutButtons.forEach(btn => {
-        btn.addEventListener("click", () => {
-            currentLayout = btn.dataset.layout;
-            localStorage.setItem("plantsLayout", currentLayout);
-            layoutButtons.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-            syncLayoutVisibility();
-        });
-    });
-
     // ----- Card click delegation -----
     cardsContainer.addEventListener("click", (e) => {
         // Quick action button clicks should not navigate
@@ -438,10 +411,6 @@ document.addEventListener("DOMContentLoaded", () => {
             window.location = row.dataset.href;
         }
     });
-
-    // ----- Helpers -----
-    // An instant as a datetime-local value in the instance zone.
-    const formatDateTimeLocal = IsleyTime.toInput;
 
     // ----- Quick action modal handling -----
     const quickStatusModalEl = document.getElementById("quickStatusModal");
@@ -472,7 +441,7 @@ document.addEventListener("DOMContentLoaded", () => {
             quickStatusPlantIdInput.value = statusBtn.dataset.id;
             quickStatusPlantNameInput.value = decodeURIComponent(statusBtn.dataset.name || "");
             if (statusBtn.dataset.statusId) quickStatusSelect.value = statusBtn.dataset.statusId;
-            quickStatusDate.value = formatDateTimeLocal(new Date());
+            quickStatusDate.value = IsleyTime.nowInput();
             quickStatusModal.show();
             return;
         }
@@ -483,7 +452,7 @@ document.addEventListener("DOMContentLoaded", () => {
             quickMeasurementPlantIdInput.value = measBtn.dataset.id;
             quickMeasurementPlantNameInput.value = decodeURIComponent(measBtn.dataset.name || "");
             document.getElementById("quickMeasurementValue").value = "";
-            document.getElementById("quickMeasurementDate").value = formatDateTimeLocal(new Date());
+            document.getElementById("quickMeasurementDate").value = IsleyTime.nowInput();
             quickMeasurementModal.show();
             return;
         }
@@ -494,7 +463,7 @@ document.addEventListener("DOMContentLoaded", () => {
             quickActivityPlantIdInput.value = actBtn.dataset.id;
             quickActivityPlantNameInput.value = decodeURIComponent(actBtn.dataset.name || "");
             document.getElementById("quickActivityNote").value = "";
-            document.getElementById("quickActivityDate").value = formatDateTimeLocal(new Date());
+            document.getElementById("quickActivityDate").value = IsleyTime.nowInput();
             quickActivityModal.show();
             return;
         }
@@ -512,7 +481,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fetch("/plant/status", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ plant_id: plantId, status_id: statusId, date: date || formatDateTimeLocal(new Date()) }),
+                body: JSON.stringify({ plant_id: plantId, status_id: statusId, date: date || IsleyTime.nowInput() }),
             })
             .then(r => { if (!r.ok) throw new Error(); return r.json(); })
             .then(() => { if (quickStatusModal) quickStatusModal.hide(); fetchPlants(currentView); })
@@ -533,7 +502,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fetch("/plantMeasurement", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ plant_id: plantId, metric_id: metricId, value: value, date: date || formatDateTimeLocal(new Date()) }),
+                body: JSON.stringify({ plant_id: plantId, metric_id: metricId, value: value, date: date || IsleyTime.nowInput() }),
             })
             .then(r => { if (!r.ok) throw new Error(); return r.json(); })
             .then(() => { if (quickMeasurementModal) quickMeasurementModal.hide(); fetchPlants(currentView); })
@@ -554,7 +523,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fetch("/plantActivity", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ plant_id: plantId, activity_id: activityId, note: note, date: date || formatDateTimeLocal(new Date()) }),
+                body: JSON.stringify({ plant_id: plantId, activity_id: activityId, note: note, date: date || IsleyTime.nowInput() }),
             })
             .then(r => { if (!r.ok) throw new Error(); return r.json(); })
             .then(() => { if (quickActivityModal) quickActivityModal.hide(); fetchPlants(currentView); })

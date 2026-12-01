@@ -158,7 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
         matches.forEach(strain => {
             const item = document.createElement("div");
             item.className = "lineage-autocomplete-item";
-            item.innerHTML = `<strong>${escapeHtml(strain.name)}</strong> <small class="text-muted">${escapeHtml(strain.breeder || "")}</small>`;
+            item.innerHTML = `<strong>${esc(strain.name)}</strong> <small class="text-muted">${esc(strain.breeder || "")}</small>`;
             item.addEventListener("mousedown", (e) => {
                 e.preventDefault();
                 nameInput.value = strain.name;
@@ -182,11 +182,5 @@ document.addEventListener("DOMContentLoaded", () => {
             badge.className = "lineage-match-badge lineage-unmatched";
             badge.title = "Not linked — will appear as a red link";
         }
-    }
-
-    function escapeHtml(str) {
-        const div = document.createElement("div");
-        div.textContent = str;
-        return div.innerHTML;
     }
 });

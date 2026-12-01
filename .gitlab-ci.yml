@@ -156,6 +156,20 @@ test-postgres:
     expire_in: 1 week
     when: always
 
+# Front-end JS (issue #281): syntax-check every script in web/static/js and
+# run the node:test suite in tests/js/. No package.json and nothing to
+# install. Same `test` stage, so the build stage gates on it too.
+test-js:
+  stage: test
+  image: node:24-alpine
+  rules:
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - node --version
+    - for f in web/static/js/*.js; do node --check "$f" || exit 1; done
+    - node --test 'tests/js/*.test.js'
+
 build-dev:
   stage: build
   image:

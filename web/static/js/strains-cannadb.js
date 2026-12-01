@@ -16,12 +16,6 @@
         get match() { return uiMessages.t("cannadb_match"); },
     };
 
-    function esc(s) {
-        const d = document.createElement("div");
-        d.textContent = s == null ? "" : String(s);
-        return d.innerHTML;
-    }
-
     function renderResults(rows) {
         results.innerHTML = "";
         if (!rows || rows.length === 0) {

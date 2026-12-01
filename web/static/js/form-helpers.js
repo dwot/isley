@@ -65,14 +65,6 @@
     });
 
     /**
-     * Format an instant as a datetime-local input value (YYYY-MM-DDTHH:MM:SS)
-     * in the instance time zone (see isley-time.js).
-     */
-    function formatDateTimeLocal(date) {
-        return IsleyTime.toInput(date);
-    }
-
-    /**
      * Set a datetime-local input to now, in the instance time zone.
      * Can be called on page load or when a modal opens.
      */
@@ -89,5 +81,5 @@
         });
     });
 
-    window.formHelpers = { withLoading, setFieldError, clearFieldError, clearFormErrors, formatDateTimeLocal, setDateTimeNow };
+    window.formHelpers = { withLoading, setFieldError, clearFieldError, clearFormErrors, setDateTimeNow };
 })();
