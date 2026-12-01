@@ -144,6 +144,7 @@ func newServer(svc *service.Services, version string, level scope.Scope) *mcp.Se
 	if level == scope.Write {
 		t.addWriteTools(s)
 	}
+	t.addSuggestionTools(s, level == scope.Write)
 	return s
 }
 

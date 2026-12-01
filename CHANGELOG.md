@@ -71,6 +71,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Detect waterings" switch on its page, with its own waiting suggestions
   above it. Settings shows what the chosen threshold would have suggested
   over the last 30 days.
+- API v1: `GET /suggestions` (by status and plant), `POST
+  /suggestions/accept` (optionally as another activity type, at another
+  time, with a note and measurements) and `POST /suggestions/dismiss`;
+  `GET /instance` reports `features.watering_detection`. The API guide has
+  a recipe.
+- MCP: `list_watering_suggestions`, `accept_watering_suggestions` and
+  `dismiss_watering_suggestions`; `get_overview` says how many detected
+  waterings are waiting when detection is on.
 
 ### Deprecated
 

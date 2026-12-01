@@ -227,6 +227,22 @@ out and a size is picked for the range.</p>
 <p>Fans, lights and other on/off ports also report <code>on_fraction</code> (the share of readings that were on) and
 <code>starts</code> (how often they switched on) per bucket.</p>
 
+<h3>Log the waterings the probes noticed</h3>
+<p>With watering detection on (<code>features.watering_detection</code> in <code>GET /instance</code>), a jump on a
+plant's soil-moisture probe becomes a pending suggestion. List them, then log them (or dismiss the ones that
+weren't waterings):</p>
+<pre><code>curl -H "Authorization: Bearer $ISLEY_KEY" $ISLEY/api/v1/suggestions</code></pre>
+<pre><code>{"items": [{"id": 31, "plant": {"id": 12, "name": "Agent Test"}, "sensor": {"id": 30, "name": "1 Yellow"},
+ "detected_at": "2026-11-29T19:10:00-05:00", "kind": "water", "moisture_before_pct": 29.1,
+ "moisture_after_pct": 55.2, "rise_points": 26.1, "group": "g1796...", "status": "pending",
+ "activity_id": null}], "next_cursor": null}</code></pre>
+<pre><code>curl -H "Authorization: Bearer $ISLEY_KEY" -H "Content-Type: application/json" \
+     -d '{"ids": [31], "activity_type_id": 2, "note": "Bloom A+B"}' \
+     $ISLEY/api/v1/suggestions/accept</code></pre>
+<p>Accepting logs one activity per suggestion at the detected time (unless you give <code>at</code>), as the
+watering type unless you give <code>activity_type_id</code>. <code>POST /suggestions/dismiss</code> with
+<code>{"ids": [...]}</code> sets them aside. Suggestions that share a <code>group</code> were watered together.</p>
+
 <h3>Add a pack of seeds</h3>
 <pre><code>curl -H "Authorization: Bearer $ISLEY_KEY" -H "Content-Type: application/json" \
      -d '{"delta": 10}' $ISLEY/api/v1/strains/4/seed-count</code></pre>

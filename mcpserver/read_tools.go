@@ -77,6 +77,8 @@ type overview struct {
 	TimeZone string         `json:"time_zone"`
 	Plants   []plantSummary `json:"growing_plants"`
 	Zones    []zoneView     `json:"zones"`
+	// Detected waterings waiting to be logged; only when detection is on.
+	WateringSuggestions *int `json:"watering_suggestions_pending,omitempty"`
 }
 
 func (t *tools) getOverview(ctx context.Context, _ noInput) (result, error) {
@@ -98,9 +100,22 @@ func (t *tools) getOverview(ctx context.Context, _ noInput) (result, error) {
 	for i, p := range plants {
 		out.Plants[i] = v.plant(p)
 	}
+	waiting := ""
+	if ws, err := t.svc.Watering.Settings(ctx); err != nil {
+		return result{}, err
+	} else if ws.Enabled {
+		n, err := t.svc.Watering.PendingCount(ctx)
+		if err != nil {
+			return result{}, err
+		}
+		out.WateringSuggestions = &n
+		if n > 0 {
+			waiting = fmt.Sprintf(" %s waiting (list_watering_suggestions).", count(n, "detected watering"))
+		}
+	}
 	return result{
-		summary: fmt.Sprintf("%s growing, %s. Now %s (%s).", count(len(plants), "plant"), count(len(zones), "zone"),
-			out.Now, out.TimeZone),
+		summary: fmt.Sprintf("%s growing, %s. Now %s (%s).%s", count(len(plants), "plant"), count(len(zones), "zone"),
+			out.Now, out.TimeZone, waiting),
 		data: out,
 	}, nil
 }

@@ -439,8 +439,25 @@ func (s *WateringService) List(ctx context.Context, status string) ([]Suggestion
 	return out, nil
 }
 
-// Dismiss sets pending suggestions aside.
+// Dismiss sets pending suggestions aside. One that isn't pending is
+// NotFound; nothing is dismissed then.
 func (s *WateringService) Dismiss(ctx context.Context, ids []int) error {
+	if len(ids) == 0 {
+		return Invalid(map[string]string{"ids": "is required"})
+	}
+	pending, err := s.List(ctx, SuggestionPending)
+	if err != nil {
+		return err
+	}
+	open := map[int]bool{}
+	for _, sg := range pending {
+		open[sg.ID] = true
+	}
+	for _, id := range ids {
+		if !open[id] {
+			return NotFound(CodeSuggestionNotFound, fmt.Sprintf("suggestion %d is not pending", id))
+		}
+	}
 	return s.resolve(ctx, ids, SuggestionDismissed, nil, s.deps.Clock.Now())
 }
 

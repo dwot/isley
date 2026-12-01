@@ -143,10 +143,11 @@ func toolNames(t *testing.T, s *mcp.ClientSession) []string {
 }
 
 var readTools = []string{"find_strains", "get_overview", "get_plant", "get_sensor_history", "get_strain",
-	"list_plants", "list_reference_data", "list_zones"}
+	"list_plants", "list_reference_data", "list_watering_suggestions", "list_zones"}
 
-var writeTools = []string{"adjust_seed_count", "create_plant", "link_plant_sensors", "log_activity",
-	"record_measurement", "set_plant_status", "update_plant"}
+var writeTools = []string{"accept_watering_suggestions", "adjust_seed_count", "create_plant",
+	"dismiss_watering_suggestions", "link_plant_sensors", "log_activity", "record_measurement",
+	"set_plant_status", "update_plant"}
 
 func TestMCP_OffByDefault(t *testing.T) {
 	t.Parallel()
@@ -356,4 +357,69 @@ func mergeSorted(a, b []string) []string {
 	out := append(append([]string{}, a...), b...)
 	sort.Strings(out)
 	return out
+}
+
+// Detected waterings: the overview says they're waiting; a write key lists,
+// accepts (as a feed) and dismisses them by id.
+func TestMCP_WateringSuggestions(t *testing.T) {
+	t.Parallel()
+	checkWateringSuggestions(t, newFixture(t))
+}
+
+func checkWateringSuggestions(t *testing.T, f fixture) {
+	probe := testutil.SeedSensor(t, f.db, "ecowitt", "gw", "Soil.1")
+	testutil.MustExec(t, f.db, "INSERT INTO settings (name, value) VALUES ('watering_detection.enabled', '1')")
+	suggest := func(wall string) int {
+		t.Helper()
+		var id int
+		require.NoError(t, f.db.QueryRow(`INSERT INTO activity_suggestion (plant_id, sensor_id, detected_at, before_value, after_value, group_key)
+			VALUES ($1, $2, $3, 28, 44, $4) RETURNING id`, f.plant, probe, testutil.StoredWall("America/New_York", wall), wall).Scan(&id))
+		return id
+	}
+	early := suggest("2026-11-10 06:00:00")
+	late := suggest("2026-11-11 05:00:00")
+
+	s := f.connect(t, f.key(t, "write"))
+	summary, _, isErr := call(t, s, "get_overview", nil)
+	require.False(t, isErr, summary)
+	assert.Contains(t, summary, "2 detected waterings waiting (list_watering_suggestions)")
+
+	summary, data, isErr := call(t, s, "list_watering_suggestions", nil)
+	require.False(t, isErr, summary)
+	assert.Contains(t, summary, "#"+strconv.Itoa(late)+" Lady +16 points at 2026-11-11T05:00:00-05:00")
+	var listed []struct {
+		ID         int     `json:"id"`
+		RisePoints float64 `json:"rise_points"`
+		Probe      string  `json:"probe"`
+	}
+	require.NoError(t, json.Unmarshal(data, &listed))
+	require.Len(t, listed, 2)
+	assert.Equal(t, late, listed[0].ID, "newest first")
+
+	summary, _, isErr = call(t, s, "accept_watering_suggestions", map[string]any{"ids": []int{late}, "activity": "feed", "note": "Veg nutes"})
+	require.False(t, isErr, summary)
+	assert.Equal(t, "Logged Feed for Lady.", summary)
+	var note string
+	var stored chrono.Stored
+	require.NoError(t, f.db.QueryRow(`SELECT note, date FROM plant_activity WHERE plant_id = $1 AND note = 'Veg nutes'`, f.plant).Scan(&note, &stored))
+	assert.Equal(t, "2026-11-11 10:00:00", stored.Time.Format("2006-01-02 15:04:05"), "at the detected time, stored in UTC")
+
+	summary, _, isErr = call(t, s, "accept_watering_suggestions", map[string]any{"ids": []int{late}})
+	assert.True(t, isErr, "already accepted")
+	assert.Contains(t, summary, "not pending")
+
+	summary, _, isErr = call(t, s, "dismiss_watering_suggestions", map[string]any{"ids": []int{early}})
+	require.False(t, isErr, summary)
+	assert.Equal(t, "Dismissed 1 detected watering.", summary)
+	summary, _, isErr = call(t, s, "list_watering_suggestions", nil)
+	require.False(t, isErr, summary)
+	assert.Equal(t, "No detected waterings waiting.", summary)
+
+	// A read key can list but not act.
+	r := f.connect(t, f.key(t, "read"))
+	_, _, isErr = call(t, r, "list_watering_suggestions", map[string]any{"status": "all"})
+	assert.False(t, isErr)
+	res, err := r.CallTool(context.Background(), &mcp.CallToolParams{Name: "dismiss_watering_suggestions",
+		Arguments: map[string]any{"ids": []int{early}}})
+	assert.True(t, err != nil || res.IsError, "a read key can't dismiss")
 }

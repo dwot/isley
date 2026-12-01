@@ -819,6 +819,175 @@ paths:
         "500":
           $ref: "#/components/responses/Internal"
 
+  /suggestions:
+    get:
+      operationId: listSuggestions
+      summary: Detected waterings
+      description: >
+        Rises on a plant's soil-moisture probe that watering detection took for a watering or
+        feeding (see `features.watering_detection` in `GET /instance`). Pending ones wait for
+        `POST /suggestions/accept` or `/dismiss`; a watering logged within 12 hours resolves one
+        as `matched`, and pending ones expire after 7 days. Newest first.
+      tags: [suggestions]
+      x-isley-scope: read
+      parameters:
+        - name: status
+          in: query
+          description: Default `pending`.
+          schema:
+            type: string
+            enum: [pending, accepted, dismissed, matched, expired, all]
+        - name: plant_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of suggestions.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Suggestion"
+                  next_cursor:
+                    type: [string, "null"]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/Internal"
+
+  /suggestions/accept:
+    post:
+      operationId: acceptSuggestions
+      summary: Log detected waterings
+      description: >
+        Logs one activity per suggestion on its plant and marks them accepted. All or nothing:
+        a suggestion that isn't pending is a 404. Without `activity_type_id` the first watering
+        type is used; without `at`, the detected time; without `note`, a note giving the rise.
+      tags: [suggestions]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      x-isley-scope: write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: integer
+                activity_type_id:
+                  type: integer
+                  description: See `GET /activity-types`.
+                note:
+                  type: string
+                  maxLength: 5000
+                at:
+                  $ref: "#/components/schemas/TimestampInput"
+                measurements:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/MeasurementValue"
+      responses:
+        "201":
+          description: The activities logged, one per suggestion.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Activity"
+                  next_cursor:
+                    type: "null"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/Internal"
+
+  /suggestions/dismiss:
+    post:
+      operationId: dismissSuggestions
+      summary: Dismiss detected waterings
+      description: All or nothing; a suggestion that isn't pending is a 404.
+      tags: [suggestions]
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      x-isley-scope: write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: integer
+      responses:
+        "200":
+          description: The dismissed suggestions.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Suggestion"
+                  next_cursor:
+                    type: "null"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/Internal"
+
   /activities/{id}:
     parameters:
       - $ref: "#/components/parameters/ID"
@@ -2583,7 +2752,7 @@ components:
         features:
           type: object
           additionalProperties: false
-          required: [ac_infinity, ecowitt, sensor_ingest, cannadb, stream_capture, mcp]
+          required: [ac_infinity, ecowitt, sensor_ingest, cannadb, stream_capture, mcp, watering_detection]
           properties:
             ac_infinity:
               type: boolean
@@ -2599,6 +2768,9 @@ components:
             mcp:
               type: boolean
               description: Whether the MCP server at /mcp is on.
+            watering_detection:
+              type: boolean
+              description: Whether soil-moisture probes are watched for waterings (see `GET /suggestions`).
         api:
           type: object
           additionalProperties: false
@@ -3555,6 +3727,40 @@ components:
           type: number
           description: In the metric's unit (see `GET /metrics`).
 
+    Suggestion:
+      type: object
+      additionalProperties: false
+      required: [id, plant, sensor, detected_at, kind, moisture_before_pct, moisture_after_pct, rise_points, group, status, activity_id]
+      properties:
+        id:
+          type: integer
+        plant:
+          $ref: "#/components/schemas/Ref"
+        sensor:
+          $ref: "#/components/schemas/Ref"
+        detected_at:
+          $ref: "#/components/schemas/Timestamp"
+        kind:
+          type: string
+          enum: [water, feed]
+        moisture_before_pct:
+          type: number
+          description: The lowest reading in the hour before the rise.
+        moisture_after_pct:
+          type: number
+          description: The highest reading in the hour after it started.
+        rise_points:
+          type: number
+        group:
+          type: string
+          description: Suggestions within 30 minutes of each other, on any plants, share it (one watering session).
+        status:
+          type: string
+          enum: [pending, accepted, dismissed, matched, expired]
+        activity_id:
+          type: [integer, "null"]
+          description: The activity that accepted or matched it.
+
     ActivityCreate:
       type: object
       properties:
@@ -3583,6 +3789,8 @@ tags:
     description: Plants, with their age, status and care computed by the server.
   - name: activities
     description: What was done to plants (watering, feeding, notes, training ...).
+  - name: suggestions
+    description: Waterings detected from soil-moisture probes, to accept (log) or dismiss.
   - name: measurements
     description: Values recorded on plants (height, pH, EC ...).
   - name: images

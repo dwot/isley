@@ -128,3 +128,8 @@ func TestPostgresSmokeReportsAPI(t *testing.T) {
 	t.Parallel()
 	checkSmokeReportsAPI(t, newPostgresFixture(t))
 }
+
+func TestPostgresSuggestions(t *testing.T) {
+	t.Parallel()
+	checkSuggestions(t, newPostgresFixture(t))
+}
