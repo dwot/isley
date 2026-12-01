@@ -166,6 +166,7 @@ func main() {
 	// The watcher records through the engine's services, so new sensors
 	// and readings follow the same clock, zones and caches.
 	w := watcher.New(db, configStore, services.Sensors)
+	w.DetectWatering = services.Watering.Scan
 
 	// Prune old sensor data once before the watcher loop kicks in.
 	if err := w.PruneSensorData(); err != nil {

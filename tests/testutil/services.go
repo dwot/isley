@@ -19,6 +19,13 @@ import (
 // in UTC, as after the #141 conversion, and the instance zone is UTC. Uploaded files go to a per-test directory.
 func NewServices(t *testing.T, db *sql.DB) *service.Services {
 	t.Helper()
+	return NewServicesWithClock(t, db, chrono.System())
+}
+
+// NewServicesWithClock is NewServices with a given clock, for tests that
+// need "now" to stand still (chrono.Fixed).
+func NewServicesWithClock(t *testing.T, db *sql.DB, clock chrono.Clock) *service.Services {
+	t.Helper()
 	dialect := service.SQLite
 	if strings.Contains(strings.ToLower(typeName(db)), "pq") {
 		dialect = service.Postgres
@@ -27,7 +34,7 @@ func NewServices(t *testing.T, db *sql.DB) *service.Services {
 		Version: "test",
 		DB:      db,
 		Dialect: dialect,
-		Clock:   chrono.System(),
+		Clock:   clock,
 		Zones:   chrono.NewUTCZones(func() string { return "UTC" }),
 		Store:   config.NewStore(),
 		// Image files land in a per-test directory.

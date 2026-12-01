@@ -214,6 +214,7 @@ func AddProtectedApiRoutes(r *gin.RouterGroup) {
 
 	r.POST("/settings/theme", handlers.SaveTheme)
 	r.PUT("/dashboard/layout", handlers.SaveDashboardLayout)
+	r.POST("/settings/watering", handlers.SaveWateringSettings)
 	r.DELETE("/dashboard/layout", handlers.ResetDashboardLayout)
 	r.POST("/settings/themes", handlers.InstallTheme)
 	r.POST("/settings/themes/check", handlers.CheckTheme)
@@ -305,6 +306,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 			"sensors":  handlers.GetSensors(c.Request.Context(), svc),
 			"streams":  handlers.GetStreams(c.Request.Context(), svc),
 			"dbDriver": model.GetDriver(),
+			"watering": handlers.WateringSettingsForPage(c),
 		})
 	})
 

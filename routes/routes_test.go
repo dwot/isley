@@ -178,6 +178,7 @@ func TestAddProtectedApiRoutes_RegistersAllExpectedRoutes(t *testing.T) {
 		{"POST", "/settings/theme"},
 		{"PUT", "/dashboard/layout"},
 		{"DELETE", "/dashboard/layout"},
+		{"POST", "/settings/watering"},
 		{"GET", "/settings/logs"},
 		{"GET", "/settings/logs/download"},
 		{"POST", "/settings/backup/create"},

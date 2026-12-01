@@ -34,6 +34,8 @@ const (
 	pruneInterval = 24 * time.Hour
 	// rollupInterval is how often hourly rollups are refreshed inside Run.
 	rollupInterval = 10 * time.Minute
+	// detectInterval is how often watering detection looks at the probes.
+	detectInterval = 10 * time.Minute
 	// maxSensorResponseBytes caps the size of a single sensor API response
 	// body. The wall-clock timeout already bounds the request, but a
 	// slow-drip server (notably user-supplied EcoWitt LAN addresses)
@@ -75,7 +77,10 @@ type Watcher struct {
 	ACIToken          func() string
 	ECEnabled         func() bool
 	ECDevices         func() []string
-	SensorRetention   func() int
+	// DetectWatering, if set, runs watering detection (it does nothing
+	// itself while the feature is switched off in Settings).
+	DetectWatering  func(ctx context.Context) (service.ScanResult, error)
+	SensorRetention func() int
 }
 
 // New returns a Watcher wired to the supplied per-engine *config.Store
@@ -120,6 +125,9 @@ func (w *Watcher) Run(ctx context.Context) {
 	rollupTicker := time.NewTicker(rollupInterval)
 	defer rollupTicker.Stop()
 
+	detectTicker := time.NewTicker(detectInterval)
+	defer detectTicker.Stop()
+
 	// Run an initial rollup at startup to backfill if needed.
 	if err := w.RefreshHourlyRollups(); err != nil {
 		w.Logger.WithError(err).Error("Initial hourly rollup failed")
@@ -156,6 +164,19 @@ func (w *Watcher) Run(ctx context.Context) {
 			case <-rollupTicker.C:
 				if err := w.RefreshHourlyRollups(); err != nil {
 					w.Logger.WithError(err).Error("Scheduled hourly rollup failed")
+				}
+			default:
+			}
+
+			select {
+			case <-detectTicker.C:
+				if w.DetectWatering != nil {
+					res, err := w.DetectWatering(ctx)
+					if err != nil {
+						w.Logger.WithError(err).Error("Watering detection failed")
+					} else if res.Created+res.Matched+res.Expired > 0 {
+						w.Logger.WithFields(logrus.Fields{"new": res.Created, "matched": res.Matched, "expired": res.Expired}).Info("Watering detection")
+					}
 				}
 			default:
 			}

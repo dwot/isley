@@ -315,6 +315,9 @@ func (s *ActivityService) Delete(ctx context.Context, id int) error {
 	return inTx(ctx, s.deps.DB, func(tx *sql.Tx) error {
 		for _, q := range []string{
 			"DELETE FROM plant_measurements WHERE plant_activity_id = $1",
+			// A suggestion it accepted goes back to dismissed, so the same
+			// rise isn't suggested again.
+			"UPDATE activity_suggestion SET activity_id = NULL, status = 'dismissed' WHERE activity_id = $1",
 			"DELETE FROM plant_activity WHERE id = $1",
 		} {
 			if _, err := tx.ExecContext(ctx, q, id); err != nil {

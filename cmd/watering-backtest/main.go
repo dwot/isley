@@ -33,6 +33,9 @@ import (
 	"isley/service"
 )
 
+// instance is the instance's time zone; times print in it, as in Isley.
+var instance = time.UTC
+
 // probe is a soil-moisture sensor linked to a plant.
 type probe struct {
 	sensorID int
@@ -83,6 +86,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("services: %v", err)
 	}
+	instance = svc.TimeZones().Instance()
 
 	ctx := context.Background()
 	to := time.Now()
@@ -272,11 +276,11 @@ func report(probes []*probe, cfg service.DetectorConfig, match time.Duration, ve
 			tag := "  unlogged"
 			for _, l := range p.logged {
 				if math.Abs(l.At.Sub(r.At).Minutes()) <= match.Minutes() {
-					tag = fmt.Sprintf("  = %s %s (%+.0f min)", l.Type.Name, l.At.Local().Format("01-02 15:04"), l.At.Sub(r.At).Minutes())
+					tag = fmt.Sprintf("  = %s %s (%+.0f min)", l.Type.Name, l.At.In(instance).Format("01-02 15:04"), l.At.Sub(r.At).Minutes())
 					break
 				}
 			}
-			lines = append(lines, line{r.At, fmt.Sprintf("  RISE   %s  %5.1f -> %5.1f (+%4.1f)%s", r.At.Local().Format("01-02 15:04"), r.Before, r.After, r.Rise(), tag)})
+			lines = append(lines, line{r.At, fmt.Sprintf("  RISE   %s  %5.1f -> %5.1f (+%4.1f)%s", r.At.In(instance).Format("01-02 15:04"), r.Before, r.After, r.Rise(), tag)})
 		}
 		for _, l := range p.logged {
 			caught := false
@@ -287,7 +291,7 @@ func report(probes []*probe, cfg service.DetectorConfig, match time.Duration, ve
 				}
 			}
 			if !caught {
-				lines = append(lines, line{l.At, fmt.Sprintf("  LOGGED %s  %s, no rise found", l.At.Local().Format("01-02 15:04"), l.Type.Name)})
+				lines = append(lines, line{l.At, fmt.Sprintf("  LOGGED %s  %s, no rise found", l.At.In(instance).Format("01-02 15:04"), l.Type.Name)})
 			}
 		}
 		sort.Slice(lines, func(i, j int) bool { return lines[i].at.Before(lines[j].at) })

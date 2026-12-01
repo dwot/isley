@@ -364,6 +364,7 @@ func (s *PlantService) Delete(ctx context.Context, id int) error {
 	}
 	err = inTx(ctx, s.deps.DB, func(tx *sql.Tx) error {
 		for _, q := range []string{
+			"DELETE FROM activity_suggestion WHERE plant_id = $1",
 			"DELETE FROM plant_images WHERE plant_id = $1",
 			"DELETE FROM plant_measurements WHERE plant_id = $1",
 			"DELETE FROM plant_activity WHERE plant_id = $1",

@@ -262,6 +262,7 @@ func (s *SensorService) Delete(ctx context.Context, id int) error {
 			"DELETE FROM sensor_data_hourly WHERE sensor_id = $1",
 			"DELETE FROM rolling_averages WHERE sensor_id = $1",
 			"DELETE FROM plant_sensor WHERE sensor_id = $1",
+			"DELETE FROM activity_suggestion WHERE sensor_id = $1",
 			"UPDATE zones SET vpd_temp_sensor_id = NULL WHERE vpd_temp_sensor_id = $1",
 			"UPDATE zones SET vpd_humidity_sensor_id = NULL WHERE vpd_humidity_sensor_id = $1",
 			"DELETE FROM sensors WHERE id = $1",

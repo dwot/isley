@@ -151,16 +151,23 @@ document.addEventListener("DOMContentLoaded", () => {
             weight_unit: document.getElementById("weightUnit").value,
         };
 
-        // Send POST request to save settings
-        fetch("/settings", {
+        // Watering detection has its own endpoint; it saves with the rest.
+        const watering = {
+            enabled: document.getElementById("wateringEnabled").checked,
+            min_rise: Number(document.getElementById("wateringMinRise").value),
+        };
+
+        // Send the two saves one after the other: at the same time they can
+        // trip over each other on SQLite ("database is locked").
+        const post = (url, body) => fetch(url, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(settings),
-        })
-            .then((response) => {
-                if (!response.ok) {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        post("/settings", settings)
+            .then(async (response) => [response, response.ok ? await post("/settings/watering", watering) : response])
+            .then(([response, wateringResponse]) => {
+                if (!response.ok || !wateringResponse.ok) {
                     throw new Error(uiMessages.t("failed_to_save_settings"));
                 }
                 uiMessages.showToast(uiMessages.t('save_settings') || 'Settings saved', 'success');
