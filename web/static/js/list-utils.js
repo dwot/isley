@@ -164,36 +164,60 @@
     };
 
     /**
-     * The cards/table switch on the plants and strains lists. Wires the
-     * .layout-toggle buttons, shows the container for the chosen layout and
-     * remembers the choice in localStorage under storageKey. Cards are the
-     * default. Call once, after both containers exist.
+     * A view switch: the .layout-toggle buttons pick which container shows,
+     * and the choice is remembered in localStorage under storageKey.
      *
-     *   const layout = list.layoutToggle({ cardsEl, tableEl, storageKey: "plantsLayout" });
-     *   layout.current();   // "cards" or "table"
+     * The plants and strains lists switch cards and table, cards by default:
+     *
+     *   list.layoutToggle({ cardsEl, tableEl, storageKey: "plantsLayout" });
+     *
+     * Other pages name their views; the first is the default:
+     *
+     *   const view = list.layoutToggle({
+     *       layouts: { calendar: calendarEl, table: tableEl },
+     *       storageKey: "activitiesLayout",
+     *       onChange: (name) => { ... },
+     *   });
+     *   view.current();      // "calendar" or "table"
+     *   view.set("table");   // switch from code, as a click would
+     *
+     * Call once, after the containers exist.
      */
     list.layoutToggle = function(opts) {
+        var layouts = opts.layouts || { cards: opts.cardsEl, table: opts.tableEl };
+        var names = Object.keys(layouts);
         var buttons = document.querySelectorAll('.layout-toggle');
-        var layout = localStorage.getItem(opts.storageKey) || 'cards';
+        var layout = null;
+        try { layout = localStorage.getItem(opts.storageKey); } catch (e) { /* storage blocked */ }
+        if (names.indexOf(layout) < 0) layout = names[0];
 
         function show() {
-            opts.cardsEl.style.display = layout === 'cards' ? '' : 'none';
-            opts.tableEl.style.display = layout === 'cards' ? 'none' : '';
+            names.forEach(function(name) {
+                if (layouts[name]) layouts[name].style.display = name === layout ? '' : 'none';
+            });
             buttons.forEach(function(b) {
-                b.classList.toggle('active', b.dataset.layout === layout);
+                var on = b.dataset.layout === layout;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
         }
 
+        function set(name, remember) {
+            if (names.indexOf(name) < 0) return;
+            layout = name;
+            if (remember !== false) {
+                try { localStorage.setItem(opts.storageKey, layout); } catch (e) { /* storage blocked */ }
+            }
+            show();
+            if (opts.onChange) opts.onChange(layout);
+        }
+
         buttons.forEach(function(btn) {
-            btn.addEventListener('click', function() {
-                layout = btn.dataset.layout;
-                localStorage.setItem(opts.storageKey, layout);
-                show();
-            });
+            btn.addEventListener('click', function() { set(btn.dataset.layout); });
         });
         show();
 
-        return { current: function() { return layout; } };
+        return { current: function() { return layout; }, set: set };
     };
 
     // The "Filters" button on small screens shows how many filters are set,

@@ -17,12 +17,13 @@ type instanceJSON struct {
 }
 
 type instanceFeatures struct {
-	ACInfinity    bool `json:"ac_infinity"`
-	EcoWitt       bool `json:"ecowitt"`
-	SensorIngest  bool `json:"sensor_ingest"`
-	CannaDB       bool `json:"cannadb"`
-	StreamCapture bool `json:"stream_capture"`
-	MCP           bool `json:"mcp"`
+	ACInfinity        bool `json:"ac_infinity"`
+	EcoWitt           bool `json:"ecowitt"`
+	SensorIngest      bool `json:"sensor_ingest"`
+	CannaDB           bool `json:"cannadb"`
+	StreamCapture     bool `json:"stream_capture"`
+	MCP               bool `json:"mcp"`
+	WateringDetection bool `json:"watering_detection"`
 }
 
 // instanceAPI tells a client about its own key, so it can see what it is
@@ -45,12 +46,13 @@ func (a *api) getInstance(c *gin.Context) {
 		Now:       apiTime(inst.Now),
 		GuestMode: inst.GuestMode,
 		Features: instanceFeatures{
-			ACInfinity:    inst.Features.ACInfinity,
-			EcoWitt:       inst.Features.EcoWitt,
-			SensorIngest:  inst.Features.SensorIngest,
-			CannaDB:       inst.Features.CannaDB,
-			StreamCapture: inst.Features.StreamCapture,
-			MCP:           inst.Features.MCP,
+			ACInfinity:        inst.Features.ACInfinity,
+			EcoWitt:           inst.Features.EcoWitt,
+			SensorIngest:      inst.Features.SensorIngest,
+			CannaDB:           inst.Features.CannaDB,
+			StreamCapture:     inst.Features.StreamCapture,
+			MCP:               inst.Features.MCP,
+			WateringDetection: inst.Features.WateringDetection,
 		},
 		API: instanceAPI{KeyName: key.Name, Scopes: key.Scopes.List()},
 	})

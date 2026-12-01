@@ -32,6 +32,83 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.8.0] - 2026-12-01
+
+An activity calendar, a dashboard you can arrange yourself, and watering
+detection from soil-moisture probes.
+
+**Before upgrading:**
+- **Take a backup.** On first start Isley applies migration 031 (a table for
+  detected waterings and a per-plant switch). To go back to 2.7.x, restore
+  that backup: an older version won't start on the newer schema.
+- **Watering detection is off** until you switch it on in Settings →
+  Watering detection. Nothing else changes until you use it.
+- **The dashboard looks as before** until you customize it.
+
+### Added
+
+- **Calendar** (#289). The Activities page opens on a month calendar of
+  activities, stage changes, plant starts and harvests, with the chosen
+  day's entries beside it (List is a click away, and the page remembers
+  which you used). The legend hides or shows each kind, and the plant and
+  zone filters narrow it. Colours come from the theme.
+- **Customizable dashboard.** "Customize dashboard" (at the bottom, for
+  logged-in users) lets you add, remove, drag into order (or move with the
+  arrow buttons) and size widgets (a quarter to the full page; side by side
+  on a wide screen, stacked on a phone), and saves the layout for every
+  visitor. "Reset to default" brings back the standard dashboard. Each
+  widget's gear sets its look, width, and the zone or sensors it shows.
+  Widgets:
+  - **Summary**, **Zones** (the standard zone sections, all or one zone) and
+    **Calendar** (month, week strip, or the last 7 days).
+  - **Plants** (cards, table or compact list) and **Sensors** (tiles, cards
+    with a 6 h / 24 h / 7 d history line, or a table; a zone's sensors or
+    ones you pick).
+  - **Sensor graph** (up to eight sensors, an axis per unit), **Recent
+    activity** (the latest 5, 10 or 20 entries), **Needs attention** (plants
+    overdue for water or feed at thresholds you choose, harvests due within
+    a week) and **Grow progress** (each plant's day in its strain's cycle,
+    with the estimated harvest date).
+  - **Detected waterings** (below).
+- **Watering detection** (Settings → Watering detection). With a
+  soil-moisture probe linked to a growing plant, Isley notices the jump a
+  watering makes and suggests logging it, unless a watering or feeding is
+  already logged within 12 hours. Tuned on real probe data, it found 13 of
+  17 logged waterings, typically within 5 minutes of the logged time.
+  Probes lying out of the soil, and pushing them back into a pot, don't
+  count. Settings shows what the chosen threshold would have suggested over
+  the last 30 days, and each plant with a probe has its own on/off switch.
+  - Suggestions show on the dashboard (a banner while any are waiting, or
+    the widget), at the top of the Activities page and on the plant's page,
+    as dashed markers on the calendars, and as a count on the Activity Log
+    menu item. Plants watered together form one group: **Accept all** logs a
+    watering on each at the detected time; **Review…** lets you untick
+    plants, log it as a feed or another type with its measurements, and
+    change the time or note; **Dismiss** sets it aside.
+  - API v1: `GET /suggestions`, `POST /suggestions/accept` and `POST
+    /suggestions/dismiss`; `GET /instance` reports
+    `features.watering_detection`. The API guide has a recipe.
+  - MCP: `list_watering_suggestions`, `accept_watering_suggestions` and
+    `dismiss_watering_suggestions`; `get_overview` says how many are waiting.
+
+### Changed
+
+- The Activities page opens on the calendar; the activity log is the List
+  view.
+- `GET /sensors/sparklines` serves short sensor histories for the
+  dashboard's sparklines and graphs.
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+- Clicking an entry in the activity log opens its edit dialog again, and the
+  dialog keeps the measurements recorded with the activity.
+
+### Security
+
 ## [2.7.2] - 2026-12-01
 
 ### Added

@@ -117,6 +117,34 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     })();
 
+    // Watering detection: what the chosen threshold would have suggested
+    // over the last 30 days, so it can be tuned without waiting.
+    const minRise = document.getElementById("wateringMinRise");
+    const preview = document.getElementById("wateringPreview");
+    let previewRequest = 0;
+    async function showPreview() {
+        if (!minRise || !preview) return;
+        const request = ++previewRequest;
+        preview.textContent = uiMessages.t("watering_preview_loading", "Checking the last 30 days…");
+        try {
+            const res = await fetch(`/settings/watering/preview?min_rise=${encodeURIComponent(minRise.value)}`);
+            if (!res.ok) throw new Error(res.statusText);
+            const p = await res.json();
+            if (request !== previewRequest) return;
+            preview.textContent = p.rises === 0
+                ? uiMessages.t("watering_preview_none", "Over the last 30 days this would have suggested nothing.")
+                : uiMessages.t("watering_preview", "Over the last 30 days: {suggestions} suggestions ({rises} plant waterings on {plants} plants), {logged} of them already logged.")
+                    .replace("{suggestions}", p.suggestions).replace("{rises}", p.rises)
+                    .replace("{plants}", p.plants).replace("{logged}", p.logged);
+        } catch (e) {
+            if (request === previewRequest) preview.textContent = "";
+        }
+    }
+    if (minRise) {
+        minRise.addEventListener("change", showPreview);
+        uiMessages.ready.then(showPreview);
+    }
+
     const form = document.getElementById("settingsForm");
 
     form.addEventListener("submit", (e) => {
@@ -151,16 +179,23 @@ document.addEventListener("DOMContentLoaded", () => {
             weight_unit: document.getElementById("weightUnit").value,
         };
 
-        // Send POST request to save settings
-        fetch("/settings", {
+        // Watering detection has its own endpoint; it saves with the rest.
+        const watering = {
+            enabled: document.getElementById("wateringEnabled").checked,
+            min_rise: Number(document.getElementById("wateringMinRise").value),
+        };
+
+        // Send the two saves one after the other: at the same time they can
+        // trip over each other on SQLite ("database is locked").
+        const post = (url, body) => fetch(url, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(settings),
-        })
-            .then((response) => {
-                if (!response.ok) {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        post("/settings", settings)
+            .then(async (response) => [response, response.ok ? await post("/settings/watering", watering) : response])
+            .then(([response, wateringResponse]) => {
+                if (!response.ok || !wateringResponse.ok) {
                     throw new Error(uiMessages.t("failed_to_save_settings"));
                 }
                 uiMessages.showToast(uiMessages.t('save_settings') || 'Settings saved', 'success');

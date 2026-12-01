@@ -25,6 +25,8 @@ type InstanceFeatures struct {
 	CannaDB       bool
 	StreamCapture bool
 	MCP           bool
+	// WateringDetection: soil-moisture probes are watched for waterings.
+	WateringDetection bool
 }
 
 // InstanceService reports facts about the running instance.
@@ -38,18 +40,23 @@ func (s *InstanceService) Get(ctx context.Context) (Instance, error) {
 		return Instance{}, err
 	}
 	store := s.deps.Store
+	watering, err := (&WateringService{deps: s.deps}).Settings(ctx)
+	if err != nil {
+		return Instance{}, err
+	}
 	return Instance{
 		Version:   s.deps.Version,
 		TimeZone:  s.deps.Zones.InstanceName(),
 		Now:       s.deps.Zones.Now(s.deps.Clock),
 		GuestMode: store.GuestMode() == 1,
 		Features: InstanceFeatures{
-			ACInfinity:    store.ACIEnabled() == 1,
-			EcoWitt:       store.ECEnabled() == 1,
-			SensorIngest:  store.APIIngestEnabled() == 1,
-			CannaDB:       store.CannadbEnabled() == 1,
-			StreamCapture: store.StreamGrabEnabled() == 1,
-			MCP:           store.MCPEnabled() == 1,
+			ACInfinity:        store.ACIEnabled() == 1,
+			EcoWitt:           store.ECEnabled() == 1,
+			SensorIngest:      store.APIIngestEnabled() == 1,
+			CannaDB:           store.CannadbEnabled() == 1,
+			StreamCapture:     store.StreamGrabEnabled() == 1,
+			MCP:               store.MCPEnabled() == 1,
+			WateringDetection: watering.Enabled,
 		},
 	}, nil
 }

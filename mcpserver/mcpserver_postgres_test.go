@@ -23,3 +23,8 @@ func TestPostgresMCP_WriteKey(t *testing.T) {
 	t.Parallel()
 	checkWriteKey(t, newPostgresFixture(t))
 }
+
+func TestPostgresMCP_WateringSuggestions(t *testing.T) {
+	t.Parallel()
+	checkWateringSuggestions(t, newPostgresFixture(t))
+}

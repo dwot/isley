@@ -81,6 +81,7 @@ func Register(r *gin.Engine, svc *service.Services, verify KeyVerifier) {
 	read.GET("/strains/:id/smoke-summary", a.getStrainSmokeSummary)
 	read.GET("/activities", a.listActivities)
 	read.GET("/activities/:id", a.getActivity)
+	read.GET("/suggestions", a.listSuggestions)
 
 	write := g.Group("")
 	write.Use(requireScope(scope.Write))
@@ -108,6 +109,8 @@ func Register(r *gin.Engine, svc *service.Services, verify KeyVerifier) {
 	write.POST("/plants/:id/smoke-reports", a.createSmokeReport)
 	write.PATCH("/smoke-reports/:id", a.updateSmokeReport)
 	write.DELETE("/smoke-reports/:id", a.deleteSmokeReport)
+	write.POST("/suggestions/accept", a.acceptSuggestions)
+	write.POST("/suggestions/dismiss", a.dismissSuggestions)
 
 	admin := g.Group("")
 	admin.Use(requireScope(scope.Admin))

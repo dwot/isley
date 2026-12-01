@@ -14,10 +14,15 @@ import (
 
 func AddBasicRoutes(r *gin.RouterGroup, version string) {
 	r.GET("/", func(c *gin.Context) {
+		layout, _ := handlers.DashboardLayoutJSON(c)
+		store := handlers.ConfigStoreFromContext(c)
 		page(c, version, "views/index.html", "Dashboard", gin.H{
-			"pollInterval": handlers.ConfigStoreFromContext(c).PollingInterval(),
+			"pollInterval":    store.PollingInterval(),
+			"dashboardLayout": layout,
+			"dashboardZones":  handlers.DashboardZonesJSON(store.Zones()),
 		})
 	})
+	r.GET("/dashboard/layout", handlers.GetDashboardLayout)
 
 	// Translations API - returns JSON map of translations for the requested language
 	r.GET("/api/translations", func(c *gin.Context) {
@@ -43,6 +48,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 		})
 	})
 	r.GET("/activities/list", handlers.ListAllActivities)
+	r.GET("/activities/calendar", handlers.ListCalendarEvents)
 
 	r.GET("/strains", func(c *gin.Context) {
 		store := handlers.ConfigStoreFromContext(c)
@@ -88,6 +94,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 			"smokeRatingScale": handlers.SmokeRatingScale(),
 			"smokeEligible":    smokeHarvested || smokeHasReports,
 			"smokeHarvested":   smokeHarvested,
+			"watering":         handlers.WateringForPlant(c, int(plant.ID)),
 		})
 	})
 
@@ -115,6 +122,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 	r.GET("/plants/dead", handlers.DeadPlantsHandler)
 	r.GET("/plants/by-strain/:strainID", handlers.PlantsByStrainHandler)
 	r.GET("/sensorData", handlers.ChartHandler)
+	r.GET("/sensors/sparklines", handlers.SensorSparklines)
 	r.GET("/sensors/grouped", func(c *gin.Context) {
 		groupedSensors := handlers.GetGroupedSensorsWithLatestReading(
 			c.Request.Context(), handlers.ServicesFromContext(c), handlers.SensorCacheServiceFromContext(c))
@@ -206,6 +214,14 @@ func AddProtectedApiRoutes(r *gin.RouterGroup) {
 	r.DELETE("/breeders/:id", handlers.DeleteBreederHandler)
 
 	r.POST("/settings/theme", handlers.SaveTheme)
+	r.PUT("/dashboard/layout", handlers.SaveDashboardLayout)
+	r.POST("/settings/watering", handlers.SaveWateringSettings)
+	r.GET("/suggestions", handlers.ListSuggestions)
+	r.POST("/suggestions/accept", handlers.AcceptSuggestions)
+	r.POST("/suggestions/dismiss", handlers.DismissSuggestions)
+	r.POST("/plants/:id/watering-detection", handlers.SetPlantWateringDetection)
+	r.GET("/settings/watering/preview", handlers.PreviewWateringSettings)
+	r.DELETE("/dashboard/layout", handlers.ResetDashboardLayout)
 	r.POST("/settings/themes", handlers.InstallTheme)
 	r.POST("/settings/themes/check", handlers.CheckTheme)
 	r.POST("/settings/themes/save", handlers.SaveEditedTheme)
@@ -296,6 +312,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 			"sensors":  handlers.GetSensors(c.Request.Context(), svc),
 			"streams":  handlers.GetStreams(c.Request.Context(), svc),
 			"dbDriver": model.GetDriver(),
+			"watering": handlers.WateringSettingsForPage(c),
 		})
 	})
 

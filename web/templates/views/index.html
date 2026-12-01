@@ -9,11 +9,8 @@
 <div class="container" data-poll-interval="{{ .pollInterval }}">
     <h1 class="visually-hidden">{{ .lcl.title_dashboard }}</h1>
 
-    <!-- Summary Bar -->
-    <div id="dashSummary" class="dash-summary"></div>
-
-    <!-- Zone Sections -->
-    <div id="dashZones"></div>
+    <!-- Widgets: dashboard/shell.js draws them from the layout -->
+    <div id="dashWidgets" class="dash-widgets" data-layout="{{ .dashboardLayout }}" data-zones="{{ .dashboardZones }}" data-chart-src="{{ asset "/static/vendor/chartjs/chart.umd.min.js" }}" data-chart-adapter-src="{{ asset "/static/js/chart-zone-adapter.js" }}"{{ if .loggedIn }} data-can-edit="true"{{ end }}></div>
 
     <!-- Empty state -->
     <div id="dashEmpty" class="dash-empty" style="display:none;">
@@ -22,7 +19,22 @@
     </div>
 </div>
 
-<script src="{{ asset "/static/js/main.js" }}"></script>
+<script src="{{ asset "/static/js/isley-calendar.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/core.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/parts.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-summary.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-calendar.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-zones.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-plants.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-sensors.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-graph.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-activity.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-attention.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-progress.js" }}"></script>
+<script src="{{ asset "/static/js/suggestions.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-suggestions.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/edit.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/shell.js" }}"></script>
 
 <!--Embed the footer.html template at this location-->
 {{ template "common/footer.html" .}}

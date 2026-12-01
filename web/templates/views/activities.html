@@ -3,14 +3,24 @@
 {{ template "common/header.html" .}}
 {{ template "common/header2.html" .}}
 
-<div class="container">
+<div class="container al-page" id="activitiesPage" data-can-edit="{{ if .loggedIn }}true{{ end }}">
     <h1 class="visually-hidden">{{ .lcl.activity_log_title }}</h1>
+
+    {{ if .loggedIn }}<div id="activitiesSuggestions" class="al-suggestions" hidden></div>{{ end }}
 
     <!-- Top Controls Bar -->
     <div class="list-controls activities-controls">
         <!-- Search + export row -->
         <div class="list-controls-row activities-controls-row">
-            <div class="list-search-wrap activities-search-wrap">
+            <div class="btn-group btn-group-sm al-view-toggle" role="group" aria-label="{{ .lcl.calendar_view_toggle }}">
+                <button type="button" class="btn btn-sm layout-toggle" data-layout="calendar" title="{{ .lcl.calendar_view }}">
+                    <i class="fa-solid fa-calendar-days me-1" aria-hidden="true"></i>{{ .lcl.calendar_view }}
+                </button>
+                <button type="button" class="btn btn-sm layout-toggle" data-layout="table" title="{{ .lcl.list_view }}">
+                    <i class="fa-solid fa-table-list me-1" aria-hidden="true"></i>{{ .lcl.list_view }}
+                </button>
+            </div>
+            <div class="list-search-wrap activities-search-wrap al-list-only">
                 <i class="fa-solid fa-search list-search-icon activities-search-icon"></i>
                 <input type="text" class="form-control form-control-sm" id="searchActivities"
                        placeholder="{{ .lcl.activity_filter_search_hint }}...">
@@ -20,7 +30,7 @@
             </button>
 
             {{ if .loggedIn }}
-            <div class="btn-group btn-group-sm" role="group" aria-label="{{ .lcl.activity_export }}">
+            <div class="btn-group btn-group-sm al-list-only" role="group" aria-label="{{ .lcl.activity_export }}">
                 <a class="btn btn-outline-secondary" id="exportCsv" href="#"
                    title="{{ .lcl.activity_export_csv }}">
                     <i class="fa-solid fa-file-csv me-1"></i>{{ .lcl.activity_export_csv }}
@@ -43,7 +53,7 @@
                     {{ end }}
                 </select>
             </div>
-            <div class="list-filter-group activities-filter-group" id="filterActivityGroup">
+            <div class="list-filter-group activities-filter-group al-list-only" id="filterActivityGroup">
                 <label class="list-filter-label activities-filter-label">{{ .lcl.activity_filter_type }}</label>
                 <select id="filterActivity" class="form-select form-select-sm">
                     <option value="">{{ .lcl.activity_filter_any }}</option>
@@ -59,11 +69,11 @@
                     {{ end }}
                 </select>
             </div>
-            <div class="list-filter-group activities-filter-group">
+            <div class="list-filter-group activities-filter-group al-list-only">
                 <label class="list-filter-label activities-filter-label">{{ .lcl.activity_filter_from }}</label>
                 <input type="date" class="form-control form-control-sm" id="filterFrom">
             </div>
-            <div class="list-filter-group activities-filter-group">
+            <div class="list-filter-group activities-filter-group al-list-only">
                 <label class="list-filter-label activities-filter-label">{{ .lcl.activity_filter_to }}</label>
                 <input type="date" class="form-control form-control-sm" id="filterTo">
             </div>
@@ -72,12 +82,20 @@
                     <i class="fa-solid fa-filter-circle-xmark me-1"></i> {{ .lcl.filter_clear }}
                 </button>
             </div>
-            <div class="list-result-count activities-result-count ms-auto">
+            <div class="list-result-count activities-result-count ms-auto al-list-only">
                 <span id="resultCount" class="text-muted"></span>
             </div>
         </div>
     </div>
 
+    <!-- Calendar view -->
+    <div id="activitiesCalendarView" class="al-calendar" style="display:none;">
+        <div id="activitiesCalendar" class="al-calendar-grid"></div>
+        <aside id="activitiesCalendarDay" class="al-calendar-day" aria-live="polite"></aside>
+    </div>
+
+    <!-- List view -->
+    <div id="activitiesListView" style="display:none;">
     <!-- Activities Table -->
     <div id="activitiesTable" class="list-table-wrap activities-table-wrap">
         <table class="table table-hover align-top list-table activities-table">
@@ -103,10 +121,13 @@
         <i class="fa-solid fa-clipboard-list fa-3x text-muted mb-3"></i>
         <p class="text-muted">{{ .lcl.activity_log_empty }}</p>
     </div>
+    </div>
 </div>
 
 {{ template "modals/activity-edit-modal.html" . }}
 
+<script src="{{ asset "/static/js/isley-calendar.js" }}"></script>
+<script src="{{ asset "/static/js/suggestions.js" }}"></script>
 <script src="{{ asset "/static/js/activities.js" }}"></script>
 
 {{ template "common/footer.html" .}}

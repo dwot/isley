@@ -21,6 +21,7 @@
             {{ end }}
             <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="{{ .lcl.nav_menu }}">
                 <i class="fa fa-bars" aria-hidden="true"></i>
+                {{ if .loggedIn }}<span class="badge rounded-pill nav-suggestion-badge nav-suggestion-badge--menu" title="{{ .lcl.sugg_badge_title }}"{{ if not .pendingSuggestions }} hidden{{ end }}>{{ .pendingSuggestions }}</span>{{ end }}
             </button>
         </div>
 
@@ -40,6 +41,7 @@
             <li class="nav-item">
                 <a href="/activities" class="nav-link{{ if hasPrefix .currentPath "/activities" }} active{{ end }}" title="{{ .lcl.activity_log_title }}"{{ if hasPrefix .currentPath "/activities" }} aria-current="page"{{ end }}>
                     <i class="fa fa-clipboard-list fa-fw" aria-hidden="true"></i><span class="nav-label">{{ .lcl.activity_log_title }}</span>
+                    {{ if .loggedIn }}<span class="badge rounded-pill nav-suggestion-badge" title="{{ .lcl.sugg_badge_title }}"{{ if not .pendingSuggestions }} hidden{{ end }}>{{ .pendingSuggestions }}</span>{{ end }}
                 </a>
             </li>
             {{ if .loggedIn }}

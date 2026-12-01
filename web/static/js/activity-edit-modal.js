@@ -12,29 +12,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
     activityTypeSelect.addEventListener("change", () => updateMeasurementInputs());
 
+    // Open the dialog on an activity: { id, date, activity_id, note,
+    // measurements: [{ metric_id, value }] }. The plant and settings pages
+    // call it from their .activity-row rows; the activity log calls it
+    // directly (window.showActivityModal).
+    function showActivityModal(activityData) {
+        document.getElementById("activityId").value = activityData.id;
+        document.getElementById("editActivityDate").value = IsleyTime.toInput(activityData.date);
+        document.getElementById("editActivityType").value = activityData.activity_id;
+        document.getElementById("editActivityNote").value = activityData.note || "";
+
+        // Build existing values map from activity measurements
+        const existingValues = {};
+        if (activityData.measurements) {
+            activityData.measurements.forEach(m => {
+                existingValues[m.metric_id] = m.value;
+            });
+        }
+        updateMeasurementInputs(existingValues);
+
+        editActivityModal.show();
+    }
+    window.showActivityModal = showActivityModal;
+
     document.querySelectorAll(".activity-row").forEach(row => {
         row.addEventListener("click", (e) => {
-            // Let anchors inside the row navigate normally (e.g. plant links
-            // in the /activities log) without also opening the edit modal.
+            // Let anchors inside the row navigate normally without also
+            // opening the edit modal.
             if (e.target && e.target.closest("a")) return;
-
-            const activityData = JSON.parse(row.getAttribute("data-activity"));
-
-            document.getElementById("activityId").value = activityData.id;
-            document.getElementById("editActivityDate").value = IsleyTime.toInput(activityData.date);
-            document.getElementById("editActivityType").value = activityData.activity_id;
-            document.getElementById("editActivityNote").value = activityData.note;
-
-            // Build existing values map from activity measurements
-            const existingValues = {};
-            if (activityData.measurements) {
-                activityData.measurements.forEach(m => {
-                    existingValues[m.metric_id] = m.value;
-                });
-            }
-            updateMeasurementInputs(existingValues);
-
-            editActivityModal.show();
+            showActivityModal(JSON.parse(row.getAttribute("data-activity")));
         });
     });
 

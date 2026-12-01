@@ -487,6 +487,8 @@ func ApplyBackupToDB(ctx context.Context, db *sql.DB, payload BackupPayload) err
 
 	// Tables in deletion order (children first) to satisfy FK constraints.
 	truncateOrder := []string{
+		// Derived from sensor data; the detector finds them again.
+		"activity_suggestion",
 		"smoke_report_score",
 		"smoke_report",
 		"smoke_report_criterion",

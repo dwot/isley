@@ -31,6 +31,15 @@ type ActivityLogEntry struct {
 	PlantName    string    `json:"plant_name"`
 	StrainName   string    `json:"strain_name"`
 	ZoneName     string    `json:"zone_name"`
+	// Measurements recorded with the activity, so the edit dialog shows
+	// (and keeps) them.
+	Measurements []ActivityLogMeasurement `json:"measurements"`
+}
+
+// ActivityLogMeasurement is a measurement recorded with a logged activity.
+type ActivityLogMeasurement struct {
+	MetricID int     `json:"metric_id"`
+	Value    float64 `json:"value"`
 }
 
 // ActivityLogFilters are the filters the activity log pages accept; see
@@ -119,6 +128,10 @@ func toLogEntry(e service.ActivityEntry) ActivityLogEntry {
 		ID: uint(e.ID), Date: e.At, Note: e.Note,
 		ActivityID: e.Type.ID, ActivityName: e.Type.Name,
 		PlantID: uint(e.Plant.ID), PlantName: e.Plant.Name,
+		Measurements: make([]ActivityLogMeasurement, 0, len(e.Measurements)),
+	}
+	for _, m := range e.Measurements {
+		out.Measurements = append(out.Measurements, ActivityLogMeasurement{MetricID: m.Metric.ID, Value: m.Value})
 	}
 	if e.Zone != nil {
 		out.ZoneName = e.Zone.Name

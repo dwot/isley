@@ -23,7 +23,7 @@ func TestStatic_CacheHeaders(t *testing.T) {
 	server := testutil.NewTestServer(t, db)
 	c := server.NewClient(t)
 
-	for _, path := range []string{"/static/js/main.js", "/fonts/" + firstFont(t)} {
+	for _, path := range []string{"/static/js/dashboard/core.js", "/fonts/" + firstFont(t)} {
 		resp := c.Get(path)
 		resp.Body.Close()
 		require.Equalf(t, http.StatusOK, resp.StatusCode, "GET %s", path)

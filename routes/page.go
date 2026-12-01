@@ -30,6 +30,9 @@ func page(c *gin.Context, version, template, title string, fields gin.H) {
 		"cspNonce":        c.GetString("cspNonce"),
 		"weightUnit":      handlers.ConfigStoreFromContext(c).WeightUnit(),
 	}
+	if data["loggedIn"] != nil {
+		data["pendingSuggestions"] = handlers.PendingSuggestionCount(c)
+	}
 	for k, v := range fields {
 		data[k] = v
 	}
