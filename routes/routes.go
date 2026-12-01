@@ -43,6 +43,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 		})
 	})
 	r.GET("/activities/list", handlers.ListAllActivities)
+	r.GET("/activities/calendar", handlers.ListCalendarEvents)
 
 	r.GET("/strains", func(c *gin.Context) {
 		store := handlers.ConfigStoreFromContext(c)

@@ -77,6 +77,7 @@ func TestAddBasicRoutes_RegistersAllExpectedRoutes(t *testing.T) {
 		{"GET", "/plants"},
 		{"GET", "/activities"},
 		{"GET", "/activities/list"},
+		{"GET", "/activities/calendar"},
 		{"GET", "/strains"},
 		{"GET", "/graph/:id"},
 		{"GET", "/plant/new"},

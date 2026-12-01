@@ -1,10 +1,16 @@
-// activities.js — the activity log page.
+// activities.js — the activity log page: a calendar view and a list view.
 //
-// The server filters, sorts and pages the log (/activities/list); this
-// script turns the controls into that request and draws the page of rows
-// that comes back. Nothing is filtered here, so the page costs the same
-// with a hundred activities or a hundred thousand.
+// List: the server filters, sorts and pages the log (/activities/list);
+// this script turns the controls into that request and draws the page of
+// rows that comes back. Nothing is filtered here, so the page costs the
+// same with a hundred activities or a hundred thousand.
+//
+// Calendar: a month of activities, stage changes, starts and harvests
+// (isley-calendar.js), narrowed by the plant and zone filters, with the
+// selected day's entries beside it. ?day=YYYY-MM-DD opens it on that day.
 document.addEventListener("DOMContentLoaded", () => {
+    const page = document.getElementById("activitiesPage");
+    const canEdit = page.dataset.canEdit === "true";
     const tableBody = document.getElementById("activitiesTableBody");
     const emptyState = document.getElementById("emptyState");
     const searchInput = document.getElementById("searchActivities");
@@ -116,16 +122,80 @@ document.addEventListener("DOMContentLoaded", () => {
         exportXlsx.href = `/activities/export/xlsx${query ? "?" + query : ""}`;
     }
 
-    // A click on a row opens the edit dialog, for those who have one.
+    // A click on a row opens the edit dialog, for those who may edit.
     document.getElementById("activitiesTable").addEventListener("click", (e) => {
         const row = e.target.closest(".al-row");
         if (!row || e.target.closest("a")) return;
         const activity = shown[Number(row.dataset.index)];
-        const modal = document.getElementById("activityEditModal");
-        if (activity && modal && typeof showActivityModal === "function") {
-            showActivityModal(activity);
+        if (activity && canEdit && typeof window.showActivityModal === "function") {
+            window.showActivityModal(activity);
         }
     });
+    if (canEdit) document.getElementById("activitiesTable").classList.add("al-editable");
+
+    // ----- Calendar view -----
+    const dayPanel = document.getElementById("activitiesCalendarDay");
+    const urlParams = new URLSearchParams(location.search);
+    const linkedDay = /^\d{4}-\d{2}-\d{2}$/.test(urlParams.get("day") || "") ? urlParams.get("day") : null;
+    let calendar = null;
+    let listLoaded = false;
+
+    // The address keeps the view and day, so a reload (saving an edit
+    // reloads the page) comes back to the same place.
+    function rememberPlace(view, day) {
+        const params = new URLSearchParams(location.search);
+        params.set("view", view === "calendar" ? "calendar" : "list");
+        if (view === "calendar" && day) params.set("day", day); else params.delete("day");
+        history.replaceState(null, "", `${location.pathname}?${params}`);
+    }
+
+    function showCalendar() {
+        if (calendar) return;
+        calendar = new IsleyCalendar(document.getElementById("activitiesCalendar"), {
+            day: linkedDay,
+            filters: () => ({ plant_id: filterPlant.value, zone_id: filterZone.value }),
+            onSelect: (day, events, failed) => {
+                IsleyCalendar.renderDay(dayPanel, day, events, { canEdit, failed });
+                rememberPlace("calendar", day);
+            },
+        });
+    }
+
+    function onView(name) {
+        page.classList.toggle("al-mode-calendar", name === "calendar");
+        if (name === "calendar") {
+            showCalendar();
+            if (calendar.selected) rememberPlace("calendar", calendar.selected);
+        } else {
+            rememberPlace("table");
+            if (!listLoaded) { listLoaded = true; uiMessages.ready.then(() => load(1)); }
+        }
+    }
+
+    const view = list.layoutToggle({
+        layouts: {
+            calendar: document.getElementById("activitiesCalendarView"),
+            table: document.getElementById("activitiesListView"),
+        },
+        storageKey: "activitiesLayout",
+        onChange: onView,
+    });
+    // A link to a day (the dashboard's calendar) or a view wins over the
+    // remembered choice, without replacing it.
+    if (linkedDay || urlParams.get("view") === "calendar") view.set("calendar", false);
+    else if (urlParams.get("view") === "list") view.set("table", false);
+    else onView(view.current());
+
+    // A filter change reloads whichever view is showing; the other catches
+    // up when it is shown.
+    function refresh() {
+        if (view.current() === "calendar") {
+            calendar.reload();
+            listLoaded = false;
+        } else {
+            load(1);
+        }
+    }
 
     clearBtn.addEventListener("click", () => {
         clearFilters({
@@ -134,14 +204,12 @@ document.addEventListener("DOMContentLoaded", () => {
             inputs: [filterFrom, filterTo],
             onClear: () => sortableTable.resetToDefault()
         });
-        load(1);
+        refresh();
     });
 
     searchInput.addEventListener("input", debounce(() => load(1), 250));
-    [filterPlant, filterActivity, filterZone, filterFrom, filterTo].forEach((el) => {
+    [filterActivity, filterFrom, filterTo].forEach((el) => {
         el.addEventListener("change", () => load(1));
     });
-
-    // The pager's labels are translated, so wait for those.
-    uiMessages.ready.then(() => load(1));
+    [filterPlant, filterZone].forEach((el) => el.addEventListener("change", refresh));
 });

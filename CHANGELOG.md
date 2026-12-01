@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Calendar (#289). The Activities page opens on a month calendar of
+  activities, stage changes, plant starts and harvests, with the chosen
+  day's entries beside it; the List view is a click away and the page
+  remembers which you used. The legend hides or shows each kind, and the
+  plant and zone filters narrow it. The dashboard has a compact version of
+  the same month that folds away; a day there opens the full calendar on
+  that day. Colours come from the theme.
+
 ### Changed
 
 ### Deprecated
@@ -29,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 ### Fixed
+
+- Clicking an entry in the activity log opens its edit dialog again, and the
+  dialog keeps the measurements recorded with the activity.
 
 ### Security
 

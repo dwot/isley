@@ -1,0 +1,417 @@
+/* calendar.css — the activity calendar (isley-calendar.js): the
+ * Activities page's calendar view and the dashboard's compact widget.
+ *
+ * Colours, corner radii and fonts come from tokens.css. An activity type's
+ * dot colour arrives as --cal-color (a chart token, set by the script).
+ */
+
+/* ── Header: previous, month, next, today ─────────────────────── */
+.cal-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+.cal-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--color-fg);
+}
+.cal--compact .cal-title {
+    flex: 1;
+    text-align: center;
+}
+.cal--full .cal-title {
+    order: -1;
+    flex: 1;
+    font-size: 1.2rem;
+}
+.cal-nav {
+    width: 2rem;
+    height: 2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    color: var(--color-fg);
+    font-size: 0.8rem;
+}
+.cal-nav:hover {
+    background: var(--color-row-hover);
+}
+.cal--compact .cal-today {
+    display: none;
+}
+
+/* ── The grid ─────────────────────────────────────────────────── */
+.cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    transition: opacity 0.2s ease;
+}
+.cal--loading .cal-grid {
+    opacity: 0.6;
+}
+.cal-dow {
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+    padding: 0.2rem 0 0.35rem;
+}
+.cal-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    min-width: 0;
+    min-height: 2.8rem;
+    padding: 0.3rem 0.15rem;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
+    color: var(--color-fg);
+    font: inherit;
+    cursor: pointer;
+}
+.cal-day:hover {
+    background: var(--color-row-hover);
+}
+.cal-day:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+.cal-day.is-out {
+    opacity: 0.4;
+}
+.cal-num {
+    font-size: 0.9rem;
+    line-height: 1.2;
+}
+.cal-day.has-events .cal-num {
+    font-weight: 700;
+}
+.cal-day.is-today .cal-num {
+    color: var(--color-accent);
+    font-weight: 700;
+}
+.cal-day.is-selected {
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+/* ── Marks: dots, rings and icons ─────────────────────────────── */
+.cal-marks {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    min-height: 0.55rem;
+}
+.cal-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--cal-color, var(--color-muted));
+}
+.cal-dot--ring {
+    background: transparent;
+    border: 2px solid var(--cal-color, var(--color-muted));
+}
+.cal-dot-more {
+    font-size: 0.6rem;
+    line-height: 1;
+    color: var(--color-muted);
+}
+.cal-icon {
+    font-size: 0.62rem;
+    line-height: 1;
+}
+.cal-icon--start {
+    color: var(--stage-seedling);
+}
+.cal-icon--harvest {
+    color: var(--stage-harvest);
+}
+
+/* ── Full view: bigger days with named chips ─────────────────── */
+.cal--full .cal-grid {
+    gap: 4px;
+}
+.cal--full .cal-day {
+    align-items: stretch;
+    min-height: 6.25rem;
+    padding: 0.35rem 0.4rem;
+    text-align: left;
+    background: var(--color-card);
+    border-color: var(--color-card-border);
+}
+.cal--full .cal-day:hover {
+    background: color-mix(in srgb, var(--color-card), var(--color-fg) 4%);
+}
+.cal--full .cal-day.is-selected {
+    border-color: var(--color-accent);
+}
+.cal--full .cal-day.is-out {
+    background: transparent;
+}
+.cal--full .cal-num {
+    align-self: flex-start;
+    min-width: 1.6rem;
+    padding: 0.05rem 0.35rem;
+    border-radius: var(--radius-pill);
+    text-align: center;
+}
+.cal--full .cal-day.is-today .cal-num {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+.cal--full .cal-marks {
+    display: none;
+}
+.cal-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.cal-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 0;
+    font-size: 0.72rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--color-fg);
+}
+.cal-chip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cal-chip-n {
+    margin-left: auto;
+    padding-left: 0.2rem;
+    font-weight: 600;
+    color: var(--color-muted);
+}
+.cal-chip--more {
+    color: var(--color-muted);
+}
+
+/* ── Legend ───────────────────────────────────────────────────── */
+.cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.9rem;
+    margin-top: 0.75rem;
+    font-size: 0.78rem;
+    color: var(--color-muted);
+}
+.cal-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+}
+button.cal-legend-item {
+    gap: 0.4rem;
+    padding: 0.15rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+button.cal-legend-item:hover {
+    background: var(--color-row-hover);
+}
+.cal-legend-item.is-off {
+    opacity: 0.5;
+    text-decoration: line-through;
+}
+
+/* ── One day's entries ───────────────────────────────────────── */
+.cal-day-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 0.5rem;
+}
+.cal-day-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-fg);
+}
+.cal-day-open {
+    color: var(--color-accent);
+    text-decoration: none;
+    font-weight: 500;
+}
+.cal-day-open:hover {
+    text-decoration: underline;
+}
+.cal-day-open i {
+    font-size: 0.65rem;
+}
+.cal-day-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+.cal-day-item {
+    display: flex;
+    gap: 0.55rem;
+    padding: 0.35rem 0.45rem;
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+    line-height: 1.35;
+}
+.cal-day-item.is-editable {
+    cursor: pointer;
+}
+.cal-day-item.is-editable:hover {
+    background: var(--color-row-hover);
+}
+.cal-day-item.is-editable:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+.cal-day-marker {
+    display: flex;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 0.9rem;
+    padding-top: 0.35rem;
+}
+.cal-day-main {
+    min-width: 0;
+}
+.cal-day-what {
+    font-weight: 600;
+}
+.cal-day-time {
+    margin-left: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+}
+.cal-day-note {
+    font-size: 0.78rem;
+    color: var(--color-muted);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* ── Activities page: calendar beside the day ────────────────── */
+.al-mode-calendar .al-list-only {
+    display: none !important;
+}
+.al-calendar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 1rem;
+    align-items: start;
+}
+.al-calendar-day {
+    position: sticky;
+    top: 1rem;
+    padding: 1rem;
+    background: var(--color-card);
+    border: 1px solid var(--color-card-border);
+    border-radius: var(--radius-xl);
+}
+.al-editable .al-row {
+    cursor: pointer;
+}
+
+/* ── Dashboard widget ────────────────────────────────────────── */
+.dash-calendar {
+    margin-bottom: 2rem;
+}
+.dash-calendar-toggle {
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+.dash-calendar-chevron {
+    transition: transform 0.2s ease;
+}
+.dash-calendar.is-collapsed .dash-calendar-chevron {
+    transform: rotate(-90deg);
+}
+.dash-calendar.is-collapsed .dash-group-header {
+    margin-bottom: 0;
+}
+.dash-calendar-body {
+    display: grid;
+    grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 1rem;
+    background: var(--color-card);
+    border: 1px solid var(--color-card-border);
+    border-radius: var(--radius-xl);
+}
+.dash-calendar-body[hidden] {
+    display: none;
+}
+.dash-calendar-day {
+    min-width: 0;
+    max-height: 22rem;
+    overflow-y: auto;
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--color-card-border);
+}
+
+@media (max-width: 991.98px) {
+    .al-calendar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .al-calendar-day {
+        position: static;
+    }
+}
+@media (max-width: 767.98px) {
+    /* The full grid has no room for names on a phone: dots instead. */
+    .cal--full .cal-day {
+        min-height: 3.25rem;
+        align-items: center;
+        padding: 0.3rem 0.1rem;
+    }
+    .cal--full .cal-num {
+        align-self: center;
+    }
+    .cal--full .cal-marks {
+        display: flex;
+    }
+    .cal--full .cal-chips {
+        display: none;
+    }
+    .dash-calendar-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .dash-calendar-day {
+        max-height: none;
+        padding-left: 0;
+        padding-top: 1rem;
+        border-left: 0;
+        border-top: 1px solid var(--color-card-border);
+    }
+}
