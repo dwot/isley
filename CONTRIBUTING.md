@@ -90,7 +90,7 @@ JavaScript change:
 
 ```bash
 for f in web/static/js/*.js; do node --check "$f"; done
-node --test tests/js/
+node --test 'tests/js/*.test.js'
 ```
 
 ### Test helpers

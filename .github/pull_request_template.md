@@ -15,5 +15,5 @@ release is cut. See CONTRIBUTING.md.
 ## Testing
 
 - [ ] `go vet ./...` and `go test ./...`
-- [ ] Front-end change: `node --check` on changed scripts and `node --test tests/js/`
+- [ ] Front-end change: `node --check` on changed scripts and `node --test 'tests/js/*.test.js'`
 - [ ] `CHANGELOG.md` `[Unreleased]` updated (user-visible changes)

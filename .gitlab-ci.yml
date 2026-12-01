@@ -168,7 +168,7 @@ test-js:
   script:
     - node --version
     - for f in web/static/js/*.js; do node --check "$f" || exit 1; done
-    - node --test tests/js/
+    - node --test 'tests/js/*.test.js'
 
 build-dev:
   stage: build

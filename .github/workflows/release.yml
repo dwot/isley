@@ -247,7 +247,7 @@ jobs:
       - name: Test
         run: |
           node --version
-          node --test tests/js/
+          node --test 'tests/js/*.test.js'
 
   build:
     name: Build and Release Artifacts
