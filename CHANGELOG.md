@@ -24,6 +24,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [2.7.2] - 2026-12-01
+
+### Added
+
+### Changed
+
 - Front-end cleanup: one shared `esc()` and `debounce()` in `isley-util.js`
   (#290), one cards/table layout switch for the plants and strains lists
   (#291), and the unused `formatDateTimeLocal` wrappers removed (#292).
