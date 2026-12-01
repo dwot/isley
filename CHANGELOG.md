@@ -24,6 +24,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Front-end cleanup: one shared `esc()` and `debounce()` in `isley-util.js`
+  (#290), one cards/table layout switch for the plants and strains lists
+  (#291), and the unused `formatDateTimeLocal` wrappers removed (#292).
+- CI runs the front-end checks: every script in `web/static/js` is
+  syntax-checked and the `node:test` suite in `tests/js/` runs on GitHub and
+  GitLab (#281).
+- Pull requests now go to `dev` instead of `main`; see CONTRIBUTING.md.
+- Dependencies: modernc.org/sqlite 1.63.0 (#284), libopenapi-validator 0.16.5
+  (#285), libopenapi 0.44.0 (#286).
+
 ### Deprecated
 
 ### Removed
@@ -36,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Bob's tent`, say) no longer break the sensor, plant and strain lists:
   `esc()` now escapes quotes, so its output is safe inside HTML attributes.
 - Autocomplete dropdowns no longer corrupt an option when the typed text matches
-  part of an HTML entity, for example `amp` against `A&B Genetics`.
+  part of an HTML entity, for example `amp` against `A&B Genetics`. (#290)
 
 ### Security
 

@@ -84,6 +84,15 @@ go test ./tests/integration/ -v
 
 The integration test suite handles its own database setup and teardown.
 
+Front-end tests use Node's built-in `node:test`; there is no `package.json`
+and nothing to install. CI runs both of these, so run them before pushing a
+JavaScript change:
+
+```bash
+for f in web/static/js/*.js; do node --check "$f"; done
+node --test tests/js/
+```
+
 ### Test helpers
 
 Shared test fixtures live under `tests/testutil/` (and `tests/testutil/fakes/`),
@@ -233,7 +242,17 @@ isley/
 
 ## Submitting Changes
 
-1. Fork the repository and create a feature branch.
+Isley has two long-lived branches:
+
+- **`dev`** is where work lands. Every pull request targets `dev`.
+- **`main`** holds released code only. It changes when a release is cut from
+  `dev`, so a pull request opened against `main` will be retargeted to `dev`.
+
+1. Fork the repository and create a feature branch from `dev`.
 2. Make your changes with clear, descriptive commit messages.
-3. Run `go vet ./...` and `go test ./...` before opening a PR.
-4. Open a pull request against `main` with a description of what changed and why.
+3. Run `go vet ./...` and `go test ./...` (and the front-end checks above if
+   you touched JavaScript) before opening a PR.
+4. Add a line to the `[Unreleased]` section of `CHANGELOG.md` for any
+   user-visible change.
+5. Open a pull request against **`dev`** with a description of what changed
+   and why.

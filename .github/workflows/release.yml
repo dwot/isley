@@ -228,9 +228,30 @@ jobs:
             || { echo "::error::postgres coverage $total% < floor $floor%"; exit 1; }
           echo "postgres coverage $total% >= floor $floor%"
 
+  test-js:
+    name: Test (JS)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      # No package.json and nothing to install: the runner's preinstalled
+      # Node runs the node:test suite in tests/js/ (issue #281). The syntax
+      # check catches a broken front-end script before it ships, since no
+      # Go test loads web/static/js.
+      - name: Syntax check front-end scripts
+        run: for f in web/static/js/*.js; do node --check "$f" || exit 1; done
+
+      - name: Test
+        run: |
+          node --version
+          node --test tests/js/
+
   build:
     name: Build and Release Artifacts
-    needs: [test, test-postgres]
+    needs: [test, test-postgres, test-js]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
