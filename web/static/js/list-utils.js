@@ -1,38 +1,11 @@
 /**
  * list-utils.js — Shared utilities for list/filter/sort views
  * (plants, strains, sensors, activities)
+ *
+ * Uses esc() and debounce() from isley-util.js, which loads first.
  */
 (function() {
     'use strict';
-
-    /**
-     * Escape HTML to prevent XSS
-     */
-    function esc(str) {
-        if (str == null) return '';
-        const d = document.createElement('div');
-        d.textContent = String(str);
-        return d.innerHTML;
-    }
-
-    window.esc = esc;
-
-    /**
-     * Debounce function calls
-     */
-    function debounce(fn, ms) {
-        let t;
-        return function() {
-            const args = arguments;
-            const ctx = this;
-            clearTimeout(t);
-            t = setTimeout(function() {
-                fn.apply(ctx, args);
-            }, ms);
-        };
-    }
-
-    window.debounce = debounce;
 
     /**
      * Format number with pluralization

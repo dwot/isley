@@ -87,13 +87,6 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
     }
 
-    function esc(str) {
-        if (!str) return "";
-        const d = document.createElement("div");
-        d.textContent = str;
-        return d.innerHTML;
-    }
-
     // Attach preview updates to form inputs
     document.getElementById("plantName").addEventListener("input", updatePreview);
     zoneSelect.addEventListener("change", updatePreview);

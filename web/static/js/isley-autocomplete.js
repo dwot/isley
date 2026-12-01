@@ -299,7 +299,7 @@ class IsleyAutocomplete {
             addNew.id = `isley-ac-opt-${this._uid}-new`;
             addNew.setAttribute("role", "option");
             addNew.setAttribute("aria-selected", "false");
-            addNew.innerHTML = `<i class="fa-solid fa-plus me-1"></i> ${this._escapeHtml(this._newLabel)}`;
+            addNew.innerHTML = `<i class="fa-solid fa-plus me-1"></i> ${esc(this._newLabel)}`;
             addNew.addEventListener("mousedown", (e) => {
                 e.preventDefault();
                 this._selectNew();
@@ -389,16 +389,12 @@ class IsleyAutocomplete {
     }
 
     _highlightMatch(label, query) {
-        if (!query) return this._escapeHtml(label);
-        const escaped = this._escapeHtml(label);
-        const regex = new RegExp(`(${this._escapeRegex(query)})`, "gi");
-        return escaped.replace(regex, "<strong>$1</strong>");
-    }
-
-    _escapeHtml(str) {
-        const div = document.createElement("div");
-        div.textContent = str;
-        return div.innerHTML;
+        if (!query) return esc(label);
+        // Split the raw label on the query and escape each piece. Matching
+        // against already-escaped text lets a query like "amp" or "39" match
+        // inside an entity ("&amp;", "&#39;") and corrupt the markup.
+        const parts = String(label).split(new RegExp(`(${this._escapeRegex(query)})`, "i"));
+        return parts.map((part, i) => (i % 2 ? `<strong>${esc(part)}</strong>` : esc(part))).join("");
     }
 
     _escapeRegex(str) {

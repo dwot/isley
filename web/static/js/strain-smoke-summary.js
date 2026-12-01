@@ -12,12 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return "★".repeat(n) + "☆".repeat(5 - n);
     }
 
-    function escapeHTML(s) {
-        const div = document.createElement("div");
-        div.textContent = s;
-        return div.innerHTML;
-    }
-
     fetch("/strains/" + currentStrainID + "/smoke-summary")
         .then((r) => r.json())
         .then((summary) => {
@@ -34,10 +28,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 .map((e) =>
                     '<li>' +
                     '  <span class="strain-info-label">' +
-                    '    <a href="/plant/' + e.plant_id + '">' + escapeHTML(e.plant_name) + '</a>' +
+                    '    <a href="/plant/' + e.plant_id + '">' + esc(e.plant_name) + '</a>' +
                     '  </span>' +
                     '  <span class="strain-info-value">' + stars(e.rating) + " " + e.rating.toFixed(1) +
-                    '    <small class="text-muted ms-1">' + escapeHTML(e.report_date.slice(0, 10)) + '</small>' +
+                    '    <small class="text-muted ms-1">' + esc(e.report_date.slice(0, 10)) + '</small>' +
                     '  </span>' +
                     '</li>')
                 .join("");

@@ -30,6 +30,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Camera stream names containing `&` no longer show as `&amp;` in the image's
+  alt text.
+- Names containing an apostrophe or a quotation mark (a sensor called
+  `Bob's tent`, say) no longer break the sensor, plant and strain lists:
+  `esc()` now escapes quotes, so its output is safe inside HTML attributes.
+- Autocomplete dropdowns no longer corrupt an option when the typed text matches
+  part of an HTML entity, for example `amp` against `A&B Genetics`.
+
 ### Security
 
 ## [2.7.1] - 2026-11-20
