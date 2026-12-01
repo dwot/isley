@@ -5,10 +5,15 @@
  * A widget type registers itself:
  *
  *   IsleyDashboard.register("summary", {
- *       hideWhenEmpty: true,          // skip when there are no zones or plants
+ *       title: () => t("dash_widget_summary", "Summary"),  // for the editor
+ *       icon: "fa-gauge-high",
+ *       hideWhenEmpty: true,          // nothing to draw when there are no zones or plants
  *       create(el, config, data) {    // draw into el; config is the layout entry
  *           ...
- *           return { update(data) { ... } };   // called after every poll
+ *           return {
+ *               update(data) { ... },  // called after every poll
+ *               destroy() { ... },     // optional: when removed or redrawn
+ *           };
  *       },
  *   });
  *
@@ -23,7 +28,9 @@
 
     const types = {};
 
-    // The layout used until the admin saves one: today's dashboard.
+    // The layout used until the admin saves one: today's dashboard. The
+    // server sends the layout with the page (service.DefaultDashboardLayout
+    // when none is saved); this copy is the fallback if that is missing.
     const DEFAULT_LAYOUT = {
         version: 1,
         widgets: [
@@ -110,8 +117,10 @@
 
     window.IsleyDashboard = {
         DEFAULT_LAYOUT,
+        WIDTHS: [3, 4, 6, 8, 12],
         register(type, def) { types[type] = def; },
         type(name) { return types[name]; },
+        types() { return Object.keys(types); },
         makeData,
         zoneMap,
         sensorLookup,

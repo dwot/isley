@@ -335,13 +335,23 @@
     }
 
     IsleyDashboard.register("zones", {
+        title: () => t("dash_widget_zones", "Zones"),
+        icon: "fa-tent-arrows-down",
         hideWhenEmpty: true,
         create(widgetEl, config, data) {
             const box = el("div");
             const zones = data.zones();
             for (const name of Object.keys(zones)) box.appendChild(zoneSection(name, zones[name]));
             widgetEl.appendChild(box);
-            return { update: (next) => update(box, next) };
+            return {
+                update: (next) => update(box, next),
+                // Stop any stream playing in this widget.
+                destroy() {
+                    box.querySelectorAll(".dash-stream-thumb").forEach((thumb) => {
+                        disposePlayer(thumb.id.replace("-container", ""));
+                    });
+                },
+            };
         },
     });
 })();

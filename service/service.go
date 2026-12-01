@@ -64,6 +64,7 @@ type Services struct {
 	Sensors      *SensorService
 	Streams      *StreamService
 	SmokeReports *SmokeReportService
+	Dashboard    *DashboardService
 }
 
 // New builds the services. It fails only on missing dependencies.
@@ -91,6 +92,7 @@ func New(deps Deps) (*Services, error) {
 	s.Sensors = &SensorService{deps: deps}
 	s.Streams = &StreamService{deps: deps}
 	s.SmokeReports = &SmokeReportService{deps: deps}
+	s.Dashboard = &DashboardService{deps: deps}
 	return s, nil
 }
 

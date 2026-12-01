@@ -10,7 +10,7 @@
     <h1 class="visually-hidden">{{ .lcl.title_dashboard }}</h1>
 
     <!-- Widgets: dashboard/shell.js draws them from the layout -->
-    <div id="dashWidgets" class="dash-widgets"></div>
+    <div id="dashWidgets" class="dash-widgets" data-layout="{{ .dashboardLayout }}"{{ if .loggedIn }} data-can-edit="true"{{ end }}></div>
 
     <!-- Empty state -->
     <div id="dashEmpty" class="dash-empty" style="display:none;">
@@ -24,6 +24,7 @@
 <script src="{{ asset "/static/js/dashboard/widget-summary.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/widget-calendar.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/widget-zones.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/edit.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/shell.js" }}"></script>
 
 <!--Embed the footer.html template at this location-->

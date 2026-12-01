@@ -85,6 +85,8 @@
     }
 
     IsleyDashboard.register("summary", {
+        title: () => t("dash_widget_summary", "Summary"),
+        icon: "fa-gauge-high",
         hideWhenEmpty: true,
         create(widgetEl, config, data) {
             const box = el("div", "dash-summary");

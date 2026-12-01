@@ -10,6 +10,8 @@
     let count = 0;
 
     IsleyDashboard.register("calendar", {
+        title: () => t("calendar_title", "Calendar"),
+        icon: "fa-calendar-days",
         create(widgetEl, config) {
             const uid = `dashCal${++count}`;
             // The first calendar keeps the key it had before widgets, so a

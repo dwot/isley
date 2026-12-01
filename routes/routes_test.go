@@ -78,6 +78,7 @@ func TestAddBasicRoutes_RegistersAllExpectedRoutes(t *testing.T) {
 		{"GET", "/activities"},
 		{"GET", "/activities/list"},
 		{"GET", "/activities/calendar"},
+		{"GET", "/dashboard/layout"},
 		{"GET", "/strains"},
 		{"GET", "/graph/:id"},
 		{"GET", "/plant/new"},
@@ -174,6 +175,8 @@ func TestAddProtectedApiRoutes_RegistersAllExpectedRoutes(t *testing.T) {
 		// Settings + backup + logs
 		{"POST", "/settings"},
 		{"POST", "/settings/theme"},
+		{"PUT", "/dashboard/layout"},
+		{"DELETE", "/dashboard/layout"},
 		{"GET", "/settings/logs"},
 		{"GET", "/settings/logs/download"},
 		{"POST", "/settings/backup/create"},

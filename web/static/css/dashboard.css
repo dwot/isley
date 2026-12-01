@@ -571,3 +571,124 @@
         grid-column: 1 / -1;
     }
 }
+
+/* Placeholders: a widget with nothing to show (no plants yet) or one this
+   build doesn't know. Hidden, except while customizing. */
+.dash-widget--placeholder {
+    display: none;
+}
+.dash-widget-placeholder {
+    margin-bottom: 2rem;
+    padding: 1rem;
+    border: 1px dashed var(--color-card-border);
+    border-radius: var(--radius-xl);
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+/* ── Customize mode (dashboard/edit.js) ─────────────────────────── */
+.dash-customize {
+    display: flex;
+    justify-content: flex-end;
+    margin: -1rem 0 1.5rem;
+}
+.dash-customize[hidden] {
+    display: none;
+}
+.dash-editbar {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.25rem;
+    padding: 0.6rem 0.9rem;
+    background: var(--color-card);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-hover);
+}
+.dash-editbar[hidden] {
+    display: none;
+}
+.dash-editbar-title {
+    font-weight: 600;
+    color: var(--color-fg);
+}
+.dash-editbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+.dash-editing {
+    row-gap: 1rem;
+}
+.dash-editing .dash-widget {
+    display: block;
+    padding: 0.5rem 0.75rem 0;
+    border: 1px dashed var(--color-accent);
+    border-radius: var(--radius-xl);
+    background: color-mix(in srgb, var(--color-accent) 4%, transparent);
+}
+.dash-editing .dash-widget.is-dragging {
+    opacity: 0.45;
+}
+/* The widget's own content is shown but can't be clicked while arranging. */
+.dash-editing .dash-widget > :not(.dash-widget-tools) {
+    pointer-events: none;
+    user-select: none;
+}
+.dash-editing .dash-widget-placeholder {
+    margin-bottom: 0.75rem;
+}
+.dash-widget-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.6rem;
+}
+.dash-widget-handle,
+.dash-widget-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    color: var(--color-fg);
+}
+.dash-widget-handle {
+    cursor: grab;
+}
+.dash-widget-handle:hover,
+.dash-widget-btn:hover {
+    background: var(--color-row-hover);
+}
+.dash-widget-remove:hover {
+    color: var(--color-danger-text);
+}
+.dash-widget-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dash-widget-width select {
+    width: auto;
+}
+@media (max-width: 767.98px) {
+    /* Width doesn't apply on a phone: everything is full width. */
+    .dash-widget-width {
+        display: none;
+    }
+}

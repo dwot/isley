@@ -14,10 +14,13 @@ import (
 
 func AddBasicRoutes(r *gin.RouterGroup, version string) {
 	r.GET("/", func(c *gin.Context) {
+		layout, _ := handlers.DashboardLayoutJSON(c)
 		page(c, version, "views/index.html", "Dashboard", gin.H{
-			"pollInterval": handlers.ConfigStoreFromContext(c).PollingInterval(),
+			"pollInterval":    handlers.ConfigStoreFromContext(c).PollingInterval(),
+			"dashboardLayout": layout,
 		})
 	})
+	r.GET("/dashboard/layout", handlers.GetDashboardLayout)
 
 	// Translations API - returns JSON map of translations for the requested language
 	r.GET("/api/translations", func(c *gin.Context) {
@@ -207,6 +210,8 @@ func AddProtectedApiRoutes(r *gin.RouterGroup) {
 	r.DELETE("/breeders/:id", handlers.DeleteBreederHandler)
 
 	r.POST("/settings/theme", handlers.SaveTheme)
+	r.PUT("/dashboard/layout", handlers.SaveDashboardLayout)
+	r.DELETE("/dashboard/layout", handlers.ResetDashboardLayout)
 	r.POST("/settings/themes", handlers.InstallTheme)
 	r.POST("/settings/themes/check", handlers.CheckTheme)
 	r.POST("/settings/themes/save", handlers.SaveEditedTheme)

@@ -32,9 +32,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The dashboard is now built from widgets (summary, calendar, zones) laid
-  out on a grid. It looks and behaves as before; this is the groundwork for
-  arranging, adding and removing widgets.
+- The dashboard can be customized. "Customize dashboard" (at the bottom of
+  the dashboard, for logged-in users) lets you drag widgets into a new
+  order (or use the arrow buttons), set each one's width (a quarter to
+  the full page; side by side on a wide screen, stacked on a phone), add
+  and remove widgets, and save the layout for every visitor. "Reset to
+  default" brings back the standard dashboard, which is what you get until
+  you customize. The calendar widget stacks its day list under the month
+  when it is narrow.
 
 ### Deprecated
 

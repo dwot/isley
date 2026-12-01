@@ -1,0 +1,155 @@
+package integration
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"isley/service"
+	"isley/tests/testutil"
+)
+
+type layoutResponse struct {
+	Layout service.DashboardLayout `json:"layout"`
+	Saved  bool                    `json:"saved"`
+	Fields map[string]string       `json:"fields"`
+}
+
+func decodeLayout(t *testing.T, resp *http.Response) layoutResponse {
+	t.Helper()
+	defer resp.Body.Close()
+	var out layoutResponse
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&out))
+	return out
+}
+
+func TestDashboardLayout_DefaultSaveReset(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	testutil.SeedAdmin(t, db, "dash-pw")
+	c := server.LoginAsAdmin(t, "dash-pw")
+	csrf := c.FetchMetaCSRFToken("/")
+
+	// Nothing saved: the default, today's dashboard.
+	resp := c.Get("/dashboard/layout")
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	got := decodeLayout(t, resp)
+	assert.False(t, got.Saved)
+	assert.Equal(t, service.DefaultDashboardLayout(), got.Layout)
+
+	// Save a rearranged layout; it comes back, and the page embeds it.
+	layout := service.DashboardLayout{Version: 1, Widgets: []service.DashboardWidget{
+		{ID: "zones", Type: "zones", Width: 12},
+		{ID: "cal", Type: "calendar", Width: 6},
+		{ID: "sum", Type: "summary", Width: 6},
+	}}
+	resp = c.SessionPutJSON(t, "/dashboard/layout", csrf, layout)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+
+	got = decodeLayout(t, c.Get("/dashboard/layout"))
+	assert.True(t, got.Saved)
+	assert.Equal(t, layout, got.Layout)
+
+	page := c.Get("/")
+	body, _ := io.ReadAll(page.Body)
+	page.Body.Close()
+	assert.Contains(t, string(body), `&#34;id&#34;:&#34;cal&#34;`, "the dashboard page embeds the saved layout")
+
+	// Reset: back to the default.
+	resp = c.SessionDelete(t, "/dashboard/layout", csrf)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+	got = decodeLayout(t, c.Get("/dashboard/layout"))
+	assert.False(t, got.Saved)
+	assert.Equal(t, service.DefaultDashboardLayout(), got.Layout)
+}
+
+func TestDashboardLayout_RejectsBadLayouts(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	testutil.SeedAdmin(t, db, "dash-pw")
+	c := server.LoginAsAdmin(t, "dash-pw")
+	csrf := c.FetchMetaCSRFToken("/")
+
+	bad := service.DashboardLayout{Version: 1, Widgets: []service.DashboardWidget{
+		{ID: "a", Type: "summary", Width: 5},                                  // width
+		{ID: "a", Type: "calendar", Width: 12},                                // duplicate id
+		{ID: "b", Type: "weather", Width: 12},                                 // unknown type
+		{ID: "c d", Type: "zones", Width: 12},                                 // id shape
+		{ID: "e", Type: "zones", Width: 12, Variant: "tiny"},                  // variant
+		{ID: "f", Type: "zones", Width: 12, Settings: map[string]any{"x": 1}}, // setting
+	}}
+	resp := c.SessionPutJSON(t, "/dashboard/layout", csrf, bad)
+	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	got := decodeLayout(t, resp)
+	for _, field := range []string{
+		"widgets[0].width", "widgets[1].id", "widgets[2].type", "widgets[3].id",
+		"widgets[4].variant", "widgets[5].settings.x",
+	} {
+		assert.Contains(t, got.Fields, field)
+	}
+
+	tooMany := service.DashboardLayout{Version: 1}
+	for i := 0; i <= service.DashboardMaxWidgets; i++ {
+		tooMany.Widgets = append(tooMany.Widgets, service.DashboardWidget{ID: fmt.Sprintf("w%d", i), Type: "summary", Width: 12})
+	}
+	resp = c.SessionPutJSON(t, "/dashboard/layout", csrf, tooMany)
+	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	assert.Contains(t, decodeLayout(t, resp).Fields, "widgets")
+
+	resp = c.SessionPutJSON(t, "/dashboard/layout", csrf, service.DashboardLayout{Version: 2})
+	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	assert.Contains(t, decodeLayout(t, resp).Fields, "version")
+
+	// Nothing was saved along the way.
+	assert.False(t, decodeLayout(t, c.Get("/dashboard/layout")).Saved)
+}
+
+func TestDashboardLayout_UnreadableSavedLayoutFallsBack(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	_, err := db.Exec(`INSERT INTO settings (name, value) VALUES ($1, $2)`, service.DashboardLayoutSetting, `{"version":9,"widgets":[]}`)
+	require.NoError(t, err)
+
+	testutil.SeedAdmin(t, db, "dash-pw")
+	c := server.LoginAsAdmin(t, "dash-pw")
+	got := decodeLayout(t, c.Get("/dashboard/layout"))
+	assert.False(t, got.Saved)
+	assert.Equal(t, service.DefaultDashboardLayout(), got.Layout)
+
+	page := c.Get("/")
+	page.Body.Close()
+	assert.Equal(t, http.StatusOK, page.StatusCode, "the dashboard still draws")
+}
+
+func TestDashboardLayout_WritesNeedLogin(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	c := server.NewClient(t)
+
+	resp := c.SessionPutJSON(t, "/dashboard/layout", "", service.DefaultDashboardLayout())
+	resp.Body.Close()
+	assert.NotEqual(t, http.StatusOK, resp.StatusCode)
+
+	resp = c.SessionDelete(t, "/dashboard/layout", "")
+	resp.Body.Close()
+	assert.NotEqual(t, http.StatusOK, resp.StatusCode)
+
+	var n int
+	require.NoError(t, db.QueryRow(`SELECT COUNT(*) FROM settings WHERE name = $1`, service.DashboardLayoutSetting).Scan(&n))
+	assert.Zero(t, n)
+}
