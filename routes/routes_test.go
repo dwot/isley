@@ -182,6 +182,8 @@ func TestAddProtectedApiRoutes_RegistersAllExpectedRoutes(t *testing.T) {
 		{"GET", "/suggestions"},
 		{"POST", "/suggestions/accept"},
 		{"POST", "/suggestions/dismiss"},
+		{"POST", "/plants/:id/watering-detection"},
+		{"GET", "/settings/watering/preview"},
 		{"GET", "/settings/logs"},
 		{"GET", "/settings/logs/download"},
 		{"POST", "/settings/backup/create"},

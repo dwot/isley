@@ -100,6 +100,20 @@
     <!-- Hidden plant ID for modal JS -->
     <input type="hidden" id="plantId" value="{{ .plant.ID }}">
 
+    {{ if and .loggedIn .watering.HasProbe }}
+    <!-- Watering detection: this plant's pending suggestions and its switch -->
+    <section class="plant-watering mb-4" aria-label="{{ .lcl.watering_detection_title }}">
+        <div id="plantSuggestions" data-plant-id="{{ .plant.ID }}" hidden></div>
+        <div class="plant-watering-switch">
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="plantDetectWatering" data-plant-id="{{ .plant.ID }}" {{ if .watering.PlantOn }}checked{{ end }}>
+                <label class="form-check-label" for="plantDetectWatering"><i class="fa-solid fa-droplet me-1" aria-hidden="true"></i>{{ .lcl.watering_detection_plant }}</label>
+            </div>
+            {{ if not .watering.Enabled }}<small class="text-muted"><a href="/settings">{{ .lcl.watering_detection_off_instance }}</a></small>{{ end }}
+        </div>
+    </section>
+    {{ end }}
+
     <!-- Wikipedia-style layout: content + infobox -->
     <div class="row g-4">
         <!-- Main content area -->
@@ -440,6 +454,8 @@
 {{ end }}
 
 <script src="{{ asset "/static/js/plant.js" }}"></script>
+<script src="{{ asset "/static/js/suggestions.js" }}"></script>
+<script src="{{ asset "/static/js/plant-watering.js" }}"></script>
 
 {{ template "common/footer.html" .}}
 

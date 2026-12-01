@@ -73,11 +73,16 @@
         status: t("calendar_kind_stage", "Stage change"),
         start: t("calendar_kind_start", "Started"),
         harvest: t("calendar_kind_harvest", "Harvested"),
+        suggestion: t("calendar_kind_suggestion", "Detected watering"),
     })[kind];
 
     function marker(ev) {
         if (ev.kind === "activity") {
             return `<span class="cal-dot" style="--cal-color:${typeColor(ev.activity.activity_id)}"></span>`;
+        }
+        if (ev.kind === "suggestion") {
+            // Dashed: detected, not logged yet.
+            return `<span class="cal-dot cal-dot--suggestion"></span>`;
         }
         if (ev.kind === "status") {
             const stage = STAGE_TOKEN[ev.status];
@@ -98,6 +103,8 @@
             this.hidden = new Set();
             this.latest = 0;
             this.firstDow = weekStart();
+            // A suggestion accepted or dismissed anywhere changes the month.
+            document.addEventListener("isley:suggestions-changed", () => this.reload());
 
             el.classList.add("cal", this.compact ? "cal--compact" : "cal--full");
             el.innerHTML = `
@@ -257,7 +264,7 @@
         dots(events) {
             const seen = new Set();
             const out = [];
-            const order = { start: 0, activity: 1, status: 2, harvest: 3 };
+            const order = { start: 0, activity: 1, suggestion: 2, status: 3, harvest: 4 };
             events.slice().sort((a, b) => order[a.kind] - order[b.kind]).forEach((ev) => {
                 const cat = categoryOf(ev);
                 if (seen.has(cat)) return;
@@ -283,6 +290,8 @@
                 chips.push(`<span class="cal-chip">${marker(ev)}<span class="cal-chip-text">${esc(ev.plant_name)}</span></span>`));
             byType.forEach(({ ev, n }) =>
                 chips.push(`<span class="cal-chip">${marker(ev)}<span class="cal-chip-text">${esc(ev.activity.activity_name)}</span>${n > 1 ? `<span class="cal-chip-n">${n}</span>` : ""}</span>`));
+            events.filter((ev) => ev.kind === "suggestion").forEach((ev) =>
+                chips.push(`<span class="cal-chip cal-chip--suggestion">${marker(ev)}<span class="cal-chip-text">${esc(kindLabel("suggestion"))} · ${esc(ev.plant_name)}</span></span>`));
             events.filter((ev) => ev.kind === "harvest" || ev.kind === "status").forEach((ev) =>
                 chips.push(`<span class="cal-chip">${marker(ev)}<span class="cal-chip-text">${esc(ev.status)} · ${esc(ev.plant_name)}</span></span>`));
             const max = 3;
@@ -299,7 +308,7 @@
                 const cat = categoryOf(ev);
                 if (!cats.has(cat)) cats.set(cat, ev);
             }));
-            const rank = (cat) => cat[0] === "a" ? Number(cat.slice(1)) : 1000 + ["start", "status", "harvest"].indexOf(cat);
+            const rank = (cat) => cat[0] === "a" ? Number(cat.slice(1)) : 1000 + ["suggestion", "start", "status", "harvest"].indexOf(cat);
             const items = [...cats.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([cat, ev]) => {
                 const name = ev.kind === "activity" ? ev.activity.activity_name : kindLabel(ev.kind);
                 const off = this.hidden.has(cat);
@@ -331,12 +340,20 @@
                         what = esc(ev.status);
                     } else if (ev.kind === "harvest") {
                         what = `${esc(kindLabel("harvest"))} <span class="text-muted">(${esc(ev.status)})</span>`;
+                    } else if (ev.kind === "suggestion") {
+                        const sg = ev.suggestion;
+                        what = esc(kindLabel("suggestion"));
+                        detail = `<div class="cal-day-note">+${Math.round(sg.after - sg.before)} ${esc(t("watering_detection_points", "points"))} · ${Math.round(sg.before)}% → ${Math.round(sg.after)}% · ${esc(sg.sensor_name)}</div>
+                            <div class="cal-day-actions">
+                                <button type="button" class="btn btn-sm btn-primary" data-sugg="accept" data-id="${sg.id}">${esc(t("sugg_accept", "Accept"))}</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-sugg="dismiss" data-id="${sg.id}">${esc(t("sugg_dismiss", "Dismiss"))}</button>
+                            </div>`;
                     } else {
                         what = esc(kindLabel("start"));
                     }
                     const time = ev.kind === "start" ? "" : `<span class="cal-day-time">${esc(IsleyTime.formatTime(ev.date, { hour: "numeric", minute: "2-digit" }))}</span>`;
                     const editable = opts.canEdit && ev.kind === "activity";
-                    return `<li class="cal-day-item${editable ? " is-editable" : ""}" data-index="${i}"${editable ? ` tabindex="0" role="button" aria-label="${esc(t("edit_activity", "Edit Activity"))}: ${esc(ev.activity.activity_name)}, ${esc(ev.plant_name)}"` : ""}>
+                    return `<li class="cal-day-item${editable ? " is-editable" : ""}${ev.kind === "suggestion" ? " is-suggestion" : ""}" data-index="${i}"${editable ? ` tabindex="0" role="button" aria-label="${esc(t("edit_activity", "Edit Activity"))}: ${esc(ev.activity.activity_name)}, ${esc(ev.plant_name)}"` : ""}>
                             <span class="cal-day-marker">${marker(ev)}</span>
                             <div class="cal-day-main">
                                 <div><span class="cal-day-what">${what}</span> · ${plant}${time}</div>
@@ -352,6 +369,24 @@
                     ${link}
                 </div>
                 ${body}`;
+
+            // A detected watering: accept or dismiss it right here. Every
+            // calendar and suggestions panel on the page then reloads.
+            container.querySelectorAll("[data-sugg]").forEach((btn) => btn.addEventListener("click", async () => {
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/suggestions/${btn.dataset.sugg}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ ids: [Number(btn.dataset.id)] }),
+                    });
+                    if (!res.ok) throw new Error(res.statusText);
+                    document.dispatchEvent(new CustomEvent("isley:suggestions-changed"));
+                } catch (e) {
+                    btn.disabled = false;
+                    if (window.uiMessages) uiMessages.showToast(t("sugg_failed", "Couldn't save. Please try again."), "danger");
+                }
+            }));
 
             if (opts.canEdit && typeof window.showActivityModal === "function") {
                 const open = (item) => {

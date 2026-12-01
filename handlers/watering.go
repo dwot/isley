@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -82,9 +83,13 @@ func ListSuggestions(c *gin.Context) {
 		apiInternalError(c, "api_database_error")
 		return
 	}
+	onlyPlant, _ := strconv.Atoi(c.Query("plant_id"))
 	groups := []SuggestionGroup{}
 	index := map[string]int{}
 	for _, sg := range pending {
+		if onlyPlant > 0 && sg.Plant.ID != onlyPlant {
+			continue
+		}
 		i, ok := index[sg.GroupKey]
 		if !ok {
 			i = len(groups)
@@ -119,7 +124,7 @@ func ListSuggestions(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"groups":         groups,
-		"count":          len(pending),
+		"count":          len(pending), // all pending, for the nav badge
 		"activity_types": activityTypes,
 	})
 }
@@ -187,4 +192,67 @@ func PendingSuggestionCount(c *gin.Context) int {
 		return 0
 	}
 	return n
+}
+
+// PlantWateringView is the plant page's watering-detection card.
+type PlantWateringView struct {
+	Enabled  bool // the feature, instance-wide
+	PlantOn  bool // this plant's switch
+	HasProbe bool // a soil-moisture probe is linked
+}
+
+// WateringForPlant reads the plant page's card; zero (no card) on errors.
+func WateringForPlant(c *gin.Context, plantID int) PlantWateringView {
+	w := ServicesFromContext(c).Watering
+	ctx := c.Request.Context()
+	var v PlantWateringView
+	var err error
+	if v.HasProbe, err = w.PlantHasProbe(ctx, plantID); err != nil || !v.HasProbe {
+		return PlantWateringView{}
+	}
+	if v.PlantOn, err = w.PlantDetection(ctx, plantID); err != nil {
+		return PlantWateringView{}
+	}
+	s, _ := w.Settings(ctx)
+	v.Enabled = s.Enabled
+	return v
+}
+
+// SetPlantWateringDetection serves POST /plants/:id/watering-detection:
+// { enabled }.
+func SetPlantWateringDetection(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	var body struct {
+		Enabled bool `json:"enabled"`
+	}
+	if err != nil || id <= 0 || c.ShouldBindJSON(&body) != nil {
+		apiBadRequest(c, "api_invalid_input")
+		return
+	}
+	if err := ServicesFromContext(c).Watering.SetPlantDetection(c.Request.Context(), id, body.Enabled); err != nil {
+		apiServiceError(c, err, "api_database_error")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"enabled": body.Enabled})
+}
+
+// PreviewWateringSettings serves GET /settings/watering/preview?min_rise=8:
+// what that threshold would have suggested over the last 30 days.
+func PreviewWateringSettings(c *gin.Context) {
+	minRise, err := strconv.ParseFloat(c.Query("min_rise"), 64)
+	ok := false
+	for _, choice := range service.WateringMinRiseChoices {
+		ok = ok || choice == minRise
+	}
+	if err != nil || !ok {
+		apiBadRequest(c, "api_invalid_input")
+		return
+	}
+	p, err := ServicesFromContext(c).Watering.Preview(c.Request.Context(), minRise, 30)
+	if err != nil {
+		logger.Log.WithField("handler", "PreviewWateringSettings").WithError(err).Error("Failed to preview watering detection")
+		apiInternalError(c, "api_database_error")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"days": p.Days, "min_rise": p.MinRise, "rises": p.Rises, "suggestions": p.Suggestions, "plants": p.Plants, "logged": p.Logged})
 }

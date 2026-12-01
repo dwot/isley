@@ -21,6 +21,8 @@ const (
 	// CalendarHarvest is the plant's first harvested status (Drying,
 	// Curing or Success): the day it came down.
 	CalendarHarvest CalendarKind = "harvest"
+	// CalendarSuggestion is a detected watering waiting to be logged.
+	CalendarSuggestion CalendarKind = "suggestion"
 )
 
 // CalendarMaxDays caps how many days one calendar request covers: a
@@ -33,6 +35,8 @@ type CalendarFilter struct {
 	From, To chrono.Date
 	PlantID  int
 	ZoneID   int
+	// Suggestions adds pending watering suggestions (for logged-in users).
+	Suggestions bool
 }
 
 // CalendarEvent is one thing that happened to a plant on a day.
@@ -47,6 +51,8 @@ type CalendarEvent struct {
 	Activity *ActivityEntry
 	// Status is set for CalendarStatus and CalendarHarvest.
 	Status *StatusEntry
+	// Suggestion is set for CalendarSuggestion.
+	Suggestion *Suggestion
 }
 
 // Calendar returns the activities, stage changes, starts and harvests that
@@ -125,6 +131,21 @@ func (s *ActivityService) Calendar(ctx context.Context, f CalendarFilter) ([]Cal
 				}
 				out = append(out, CalendarEvent{Kind: kind, Day: day, At: e.At, Plant: ref, Status: &e})
 			}
+		}
+	}
+
+	if f.Suggestions && len(ids) > 0 {
+		pending, err := (&WateringService{deps: s.deps}).List(ctx, SuggestionPending)
+		if err != nil {
+			return nil, err
+		}
+		for i := range pending {
+			sg := pending[i]
+			day := s.deps.Zones.DateOf(sg.DetectedAt)
+			if _, ok := byID[sg.Plant.ID]; !ok || !inRange(day) {
+				continue
+			}
+			out = append(out, CalendarEvent{Kind: CalendarSuggestion, Day: day, At: sg.DetectedAt, Plant: sg.Plant, Suggestion: &sg})
 		}
 	}
 

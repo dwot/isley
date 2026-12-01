@@ -541,3 +541,68 @@ func (s *WateringService) PendingCount(ctx context.Context) (int, error) {
 	}
 	return n, nil
 }
+
+// PlantHasProbe reports whether a soil-moisture probe is linked to the plant.
+func (s *WateringService) PlantHasProbe(ctx context.Context, plantID int) (bool, error) {
+	var n int
+	err := s.deps.DB.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM plant_sensor ps JOIN sensors s ON s.id = ps.sensor_id
+		WHERE ps.plant_id = $1 AND (s.type LIKE 'Soil.%' OR (s.type LIKE 'SoilEC.%' AND s.type LIKE '%.Moisture'))`, plantID).Scan(&n)
+	if err != nil {
+		return false, fmt.Errorf("plant %d probes: %w", plantID, err)
+	}
+	return n > 0, nil
+}
+
+// WateringPreview is what a threshold would have suggested over a stretch
+// of history, for the Settings page.
+type WateringPreview struct {
+	Days        int
+	MinRise     float64
+	Rises       int // one per plant
+	Suggestions int // after grouping plants watered together
+	Plants      int // plants with at least one rise
+	Logged      int // rises already covered by a logged watering/feeding
+}
+
+// Preview runs the detector over the last `days` of the watched probes
+// (growing plants with detection on) at minRise, as Scan would have.
+func (s *WateringService) Preview(ctx context.Context, minRise float64, days int) (WateringPreview, error) {
+	out := WateringPreview{Days: days, MinRise: minRise}
+	probes, err := s.watchedProbes(ctx)
+	if err != nil {
+		return out, err
+	}
+	now := s.deps.Clock.Now()
+	cfg := DetectorConfig{MinRise: minRise}
+	readings := map[int][]MoistureReading{}
+	plants := map[int]bool{}
+	var times []time.Time
+	for _, p := range probes {
+		r, ok := readings[p.sensorID]
+		if !ok {
+			if r, err = s.readings(ctx, p.sensorID, now.Add(-time.Duration(days)*24*time.Hour), now); err != nil {
+				return out, err
+			}
+			readings[p.sensorID] = r
+		}
+		for _, rise := range DetectRises(r, cfg) {
+			out.Rises++
+			plants[p.plantID] = true
+			times = append(times, rise.At)
+			if id, err := s.loggedNear(ctx, p.plantID, rise.At); err != nil {
+				return out, err
+			} else if id > 0 {
+				out.Logged++
+			}
+		}
+	}
+	out.Plants = len(plants)
+	sort.Slice(times, func(i, j int) bool { return times[i].Before(times[j]) })
+	for i, at := range times {
+		if i == 0 || at.Sub(times[i-1]) > SuggestionGroupWindow {
+			out.Suggestions++
+		}
+	}
+	return out, nil
+}

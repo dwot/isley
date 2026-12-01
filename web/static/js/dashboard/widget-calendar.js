@@ -81,6 +81,7 @@
             onDay(selected);
             IsleyCalendar.renderDay(dayPanel, selected, byDay.get(selected) || [], { failed });
         }
+        document.addEventListener("isley:suggestions-changed", load);
         grid.addEventListener("click", (e) => {
             const nav = e.target.closest("[data-step]");
             if (nav) {
@@ -104,7 +105,7 @@
         const today = IsleyTime.today();
         const from = IsleyCalendar.addDays(today, -(AGENDA_DAYS - 1));
         onDay(today);
-        IsleyCalendar.fetchEvents(from, today, { zone_id: config.settings?.zone_id || "" }).then((byDay) => {
+        const load = () => IsleyCalendar.fetchEvents(from, today, { zone_id: config.settings?.zone_id || "" }).then((byDay) => {
             const days = [...byDay.keys()].sort().reverse();
             if (!days.length) {
                 grid.replaceChildren(D.notice(t("dash_agenda_empty", "Nothing logged in the last seven days.")));
@@ -118,6 +119,8 @@
         }).catch(() => {
             grid.replaceChildren(D.notice(t("calendar_load_failed", "Failed to load the calendar.")));
         });
+        load();
+        document.addEventListener("isley:suggestions-changed", load);
     }
 
     D.register("calendar", {

@@ -116,3 +116,38 @@
 .nav-suggestion-badge--menu {
     margin-left: 0.25rem;
 }
+
+/* On the calendar: a dashed droplet ring, detected but not logged yet. */
+.cal-dot--suggestion {
+    background: transparent;
+    border: 2px dashed var(--color-info);
+}
+.cal-chip--suggestion .cal-chip-text {
+    color: var(--color-info-text);
+}
+.cal-day-item.is-suggestion {
+    background: color-mix(in srgb, var(--color-info) 7%, transparent);
+}
+.cal-day-actions {
+    display: flex;
+    gap: 0.35rem;
+    margin-top: 0.3rem;
+}
+
+/* Plant page card. */
+.plant-watering .sugg-panel {
+    margin-bottom: 0.6rem;
+}
+.plant-watering-switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    font-size: 0.9rem;
+}
+
+/* Settings preview line. */
+.watering-preview {
+    font-size: 0.85rem;
+    color: var(--color-info-text);
+}

@@ -66,6 +66,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   detected time, **Review…** lets you untick plants, log it as a feed or
   another type with its measurements, and change the time or note, and
   **Dismiss** sets it aside.
+- Detected waterings also appear on the calendars as dashed markers, with
+  Accept and Dismiss in the day's list. A plant with a soil probe has a
+  "Detect waterings" switch on its page, with its own waiting suggestions
+  above it. Settings shows what the chosen threshold would have suggested
+  over the last 30 days.
 
 ### Deprecated
 

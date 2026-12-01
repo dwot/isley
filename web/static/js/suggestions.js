@@ -171,14 +171,14 @@
             }
             container.hidden = false;
             container.innerHTML = `<section class="sugg-panel" aria-label="${esc(t("sugg_title", "Detected waterings"))}">
-                ${opts.heading === false ? "" : `<h2 class="sugg-title"><i class="fa-solid fa-droplet" aria-hidden="true"></i> ${esc(t("sugg_title", "Detected waterings"))} <span class="badge rounded-pill sugg-count">${data.count}</span></h2>`}
+                ${opts.heading === false ? "" : `<h2 class="sugg-title"><i class="fa-solid fa-droplet" aria-hidden="true"></i> ${esc(t("sugg_title", "Detected waterings"))} <span class="badge rounded-pill sugg-count">${data.groups.reduce((n, g) => n + g.suggestions.length, 0)}</span></h2>`}
                 ${data.groups.map(groupHTML).join("")}
             </section>`;
         }
 
         async function reload() {
             try {
-                const res = await fetch("/suggestions");
+                const res = await fetch(opts.plantId ? `/suggestions?plant_id=${opts.plantId}` : "/suggestions");
                 if (!res.ok) throw new Error(res.statusText);
                 data = await res.json();
             } catch (e) {
@@ -191,7 +191,12 @@
             if (message) uiMessages.showToast(message, "success");
             await reload();
             if (opts.onChange) opts.onChange();
+            // Tell the rest of the page (calendars, other panels).
+            document.dispatchEvent(new CustomEvent("isley:suggestions-changed", { detail: { source: container } }));
         }
+        document.addEventListener("isley:suggestions-changed", (e) => {
+            if (e.detail?.source !== container) reload().then(() => { if (opts.onChange) opts.onChange(); });
+        });
 
         container.addEventListener("click", async (e) => {
             const btn = e.target.closest("[data-act]");

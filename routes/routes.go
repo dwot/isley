@@ -94,6 +94,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 			"smokeRatingScale": handlers.SmokeRatingScale(),
 			"smokeEligible":    smokeHarvested || smokeHasReports,
 			"smokeHarvested":   smokeHarvested,
+			"watering":         handlers.WateringForPlant(c, int(plant.ID)),
 		})
 	})
 
@@ -218,6 +219,8 @@ func AddProtectedApiRoutes(r *gin.RouterGroup) {
 	r.GET("/suggestions", handlers.ListSuggestions)
 	r.POST("/suggestions/accept", handlers.AcceptSuggestions)
 	r.POST("/suggestions/dismiss", handlers.DismissSuggestions)
+	r.POST("/plants/:id/watering-detection", handlers.SetPlantWateringDetection)
+	r.GET("/settings/watering/preview", handlers.PreviewWateringSettings)
 	r.DELETE("/dashboard/layout", handlers.ResetDashboardLayout)
 	r.POST("/settings/themes", handlers.InstallTheme)
 	r.POST("/settings/themes/check", handlers.CheckTheme)

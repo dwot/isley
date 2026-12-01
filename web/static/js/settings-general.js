@@ -117,6 +117,34 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     })();
 
+    // Watering detection: what the chosen threshold would have suggested
+    // over the last 30 days, so it can be tuned without waiting.
+    const minRise = document.getElementById("wateringMinRise");
+    const preview = document.getElementById("wateringPreview");
+    let previewRequest = 0;
+    async function showPreview() {
+        if (!minRise || !preview) return;
+        const request = ++previewRequest;
+        preview.textContent = uiMessages.t("watering_preview_loading", "Checking the last 30 days…");
+        try {
+            const res = await fetch(`/settings/watering/preview?min_rise=${encodeURIComponent(minRise.value)}`);
+            if (!res.ok) throw new Error(res.statusText);
+            const p = await res.json();
+            if (request !== previewRequest) return;
+            preview.textContent = p.rises === 0
+                ? uiMessages.t("watering_preview_none", "Over the last 30 days this would have suggested nothing.")
+                : uiMessages.t("watering_preview", "Over the last 30 days: {suggestions} suggestions ({rises} plant waterings on {plants} plants), {logged} of them already logged.")
+                    .replace("{suggestions}", p.suggestions).replace("{rises}", p.rises)
+                    .replace("{plants}", p.plants).replace("{logged}", p.logged);
+        } catch (e) {
+            if (request === previewRequest) preview.textContent = "";
+        }
+    }
+    if (minRise) {
+        minRise.addEventListener("change", showPreview);
+        uiMessages.ready.then(showPreview);
+    }
+
     const form = document.getElementById("settingsForm");
 
     form.addEventListener("submit", (e) => {

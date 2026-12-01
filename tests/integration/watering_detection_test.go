@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"testing"
@@ -367,4 +368,97 @@ func TestSuggestions_GuestsCantSeeOrAct(t *testing.T) {
 		resp.Body.Close()
 		assert.NotEqual(t, http.StatusOK, resp.StatusCode)
 	}
+}
+
+func TestWatering_CalendarShowsPendingSuggestions(t *testing.T) {
+	t.Parallel()
+	f := newWateringFixture(t)
+	ctx := context.Background()
+	at := wateringNow.Add(-3 * time.Hour)
+	id := seedSuggestion(t, f.db, f.plant, f.sensor, at, "g1")
+	day := chrono.DateOf(at, time.UTC)
+
+	events, err := f.svc.Activities.Calendar(ctx, service.CalendarFilter{From: day, To: day, Suggestions: true})
+	require.NoError(t, err)
+	var found *service.CalendarEvent
+	for i := range events {
+		if events[i].Kind == service.CalendarSuggestion {
+			found = &events[i]
+		}
+	}
+	require.NotNil(t, found, "a pending suggestion is on its day")
+	assert.Equal(t, id, found.Suggestion.ID)
+	assert.Equal(t, f.plant, found.Plant.ID)
+
+	// Not asked for (guests), or another zone: not there.
+	events, err = f.svc.Activities.Calendar(ctx, service.CalendarFilter{From: day, To: day})
+	require.NoError(t, err)
+	for _, e := range events {
+		assert.NotEqual(t, service.CalendarSuggestion, e.Kind)
+	}
+	other := testutil.SeedZone(t, f.db, "Elsewhere")
+	events, err = f.svc.Activities.Calendar(ctx, service.CalendarFilter{From: day, To: day, ZoneID: other, Suggestions: true})
+	require.NoError(t, err)
+	assert.Empty(t, events)
+
+	// Once accepted it's an activity, not a suggestion.
+	_, err = f.svc.Watering.Accept(ctx, []int{id}, service.AcceptInput{})
+	require.NoError(t, err)
+	events, err = f.svc.Activities.Calendar(ctx, service.CalendarFilter{From: day, To: day, Suggestions: true})
+	require.NoError(t, err)
+	kinds := map[service.CalendarKind]int{}
+	for _, e := range events {
+		kinds[e.Kind]++
+	}
+	assert.Equal(t, 0, kinds[service.CalendarSuggestion])
+	assert.Equal(t, 1, kinds[service.CalendarActivity])
+}
+
+func TestWatering_PreviewCountsWhatAThresholdWouldFind(t *testing.T) {
+	t.Parallel()
+	f := newWateringFixture(t)
+	ctx := context.Background()
+	_, other := f.growingPlantWithProbe(t, "Plant 2", "Soil.2")
+	riseAt := wateringNow.Add(-3 * time.Hour)
+	f.readings(t, f.sensor, riseAt, 20)                        // big
+	f.readings(t, other, riseAt.Add(10*time.Minute), 6)        // small
+	testutil.SeedActivity(t, f.db, f.plant, f.waterID, riseAt) // already logged
+
+	p, err := f.svc.Watering.Preview(ctx, 8, 30)
+	require.NoError(t, err)
+	assert.Equal(t, service.WateringPreview{Days: 30, MinRise: 8, Rises: 1, Suggestions: 1, Plants: 1, Logged: 1}, p)
+
+	p, err = f.svc.Watering.Preview(ctx, 5, 30)
+	require.NoError(t, err)
+	assert.Equal(t, 2, p.Rises)
+	assert.Equal(t, 1, p.Suggestions, "watered within half an hour: one suggestion")
+	assert.Equal(t, 2, p.Plants)
+}
+
+func TestWatering_PlantSwitchAndPreviewOverHTTP(t *testing.T) {
+	t.Parallel()
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	fix := seedActivityHTTP(t, db)
+	testutil.SeedAdmin(t, db, "w-pw")
+	c := server.LoginAsAdmin(t, "w-pw")
+	csrf := c.FetchMetaCSRFToken("/")
+
+	resp := c.SessionPostJSON(t, fmt.Sprintf("/plants/%d/watering-detection", fix.PlantID), csrf, map[string]any{"enabled": false})
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+	var on int
+	require.NoError(t, db.QueryRow(`SELECT detect_watering FROM plant WHERE id = $1`, fix.PlantID).Scan(&on))
+	assert.Equal(t, 0, on)
+
+	resp = c.SessionPostJSON(t, "/plants/99999/watering-detection", csrf, map[string]any{"enabled": true})
+	resp.Body.Close()
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+
+	resp = c.Get("/settings/watering/preview?min_rise=8")
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+	resp = c.Get("/settings/watering/preview?min_rise=7")
+	resp.Body.Close()
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 }

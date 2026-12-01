@@ -10,6 +10,7 @@ import (
 	"isley/logger"
 	"isley/service"
 
+	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 )
 
@@ -27,6 +28,16 @@ type CalendarEvent struct {
 	Activity *ActivityLogEntry `json:"activity,omitempty"`
 	// Status is the stage name for kinds "status" and "harvest".
 	Status string `json:"status,omitempty"`
+	// Suggestion is set for kind "suggestion" (logged-in users only).
+	Suggestion *CalendarSuggestion `json:"suggestion,omitempty"`
+}
+
+// CalendarSuggestion is a pending watering suggestion on the calendar.
+type CalendarSuggestion struct {
+	ID         int     `json:"id"`
+	Before     float64 `json:"before"`
+	After      float64 `json:"after"`
+	SensorName string  `json:"sensor_name"`
 }
 
 // ListCalendarEvents serves GET /activities/calendar?from=&to=: the
@@ -50,6 +61,7 @@ func ListCalendarEvents(c *gin.Context) {
 	if id, err := strconv.Atoi(strings.TrimSpace(c.Query("zone_id"))); err == nil && id > 0 {
 		f.ZoneID = id
 	}
+	f.Suggestions = sessions.Default(c).Get("logged_in") != nil
 
 	events, err := ServicesFromContext(c).Activities.Calendar(c.Request.Context(), f)
 	if err != nil {
@@ -74,6 +86,9 @@ func ListCalendarEvents(c *gin.Context) {
 		}
 		if e.Status != nil {
 			ev.Status = string(e.Status.Status)
+		}
+		if e.Suggestion != nil {
+			ev.Suggestion = &CalendarSuggestion{ID: e.Suggestion.ID, Before: e.Suggestion.Before, After: e.Suggestion.After, SensorName: e.Suggestion.Sensor.Name}
 		}
 		out[i] = ev
 	}
