@@ -443,3 +443,101 @@ func (s *WateringService) List(ctx context.Context, status string) ([]Suggestion
 func (s *WateringService) Dismiss(ctx context.Context, ids []int) error {
 	return s.resolve(ctx, ids, SuggestionDismissed, nil, s.deps.Clock.Now())
 }
+
+// AcceptInput is how accepted suggestions are logged. Zero fields take the
+// defaults: the first watering activity type, a note saying where it came
+// from, the detected time, no measurements.
+type AcceptInput struct {
+	TypeID       int
+	Note         string
+	At           *time.Time
+	Measurements []MeasurementValue
+}
+
+// DefaultSuggestionNote is the note an accepted suggestion gets unless one
+// is given: where the activity came from.
+func DefaultSuggestionNote(sg Suggestion) string {
+	return fmt.Sprintf("Detected from soil moisture (+%.0f points, %.0f%% → %.0f%%)", sg.Rise(), sg.Before, sg.After)
+}
+
+// defaultWateringType is the watering activity type with the lowest id
+// ("Water" on a fresh install).
+func (s *WateringService) defaultWateringType(ctx context.Context) (int, error) {
+	var id int
+	err := s.deps.DB.QueryRowContext(ctx, "SELECT id FROM activity WHERE is_watering ORDER BY id LIMIT 1").Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, Invalid(map[string]string{"activity_id": "is required: no activity type is marked as watering"})
+	}
+	if err != nil {
+		return 0, fmt.Errorf("default watering type: %w", err)
+	}
+	return id, nil
+}
+
+// Accept logs pending suggestions as activities, one per plant, and marks
+// them accepted. A suggestion that isn't pending is NotFound; nothing is
+// logged then.
+func (s *WateringService) Accept(ctx context.Context, ids []int, in AcceptInput) ([]ActivityEntry, error) {
+	if len(ids) == 0 {
+		return nil, Invalid(map[string]string{"ids": "is required"})
+	}
+	pending, err := s.List(ctx, SuggestionPending)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[int]Suggestion{}
+	for _, sg := range pending {
+		byID[sg.ID] = sg
+	}
+	chosen := make([]Suggestion, 0, len(ids))
+	seen := map[int]bool{}
+	for _, id := range ids {
+		sg, ok := byID[id]
+		if !ok {
+			return nil, NotFound(CodeSuggestionNotFound, fmt.Sprintf("suggestion %d is not pending", id))
+		}
+		if !seen[id] {
+			chosen = append(chosen, sg)
+			seen[id] = true
+		}
+	}
+	typeID := in.TypeID
+	if typeID == 0 {
+		if typeID, err = s.defaultWateringType(ctx); err != nil {
+			return nil, err
+		}
+	}
+
+	activities := &ActivityService{deps: s.deps}
+	out := make([]ActivityEntry, 0, len(chosen))
+	now := s.deps.Clock.Now()
+	for _, sg := range chosen {
+		at := sg.DetectedAt
+		if in.At != nil {
+			at = *in.At
+		}
+		note := in.Note
+		if note == "" {
+			note = DefaultSuggestionNote(sg)
+		}
+		entry, err := activities.Create(ctx, sg.Plant.ID, ActivityInput{TypeID: typeID, Note: note, At: at, Measurements: in.Measurements})
+		if err != nil {
+			return out, err
+		}
+		id := entry.ID
+		if err := s.resolve(ctx, []int{sg.ID}, SuggestionAccepted, &id, now); err != nil {
+			return out, err
+		}
+		out = append(out, entry)
+	}
+	return out, nil
+}
+
+// PendingCount is how many suggestions are waiting, for the nav badge.
+func (s *WateringService) PendingCount(ctx context.Context) (int, error) {
+	var n int
+	if err := s.deps.DB.QueryRowContext(ctx, "SELECT COUNT(*) FROM activity_suggestion WHERE status = $1", SuggestionPending).Scan(&n); err != nil {
+		return 0, fmt.Errorf("count suggestions: %w", err)
+	}
+	return n, nil
+}

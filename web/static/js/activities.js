@@ -216,4 +216,13 @@ document.addEventListener("DOMContentLoaded", () => {
         el.addEventListener("change", () => load(1));
     });
     [filterPlant, filterZone].forEach((el) => el.addEventListener("change", refresh));
+
+    // Detected waterings waiting to be logged; accepting one adds to the
+    // log, so the view showing reloads.
+    const suggestions = document.getElementById("activitiesSuggestions");
+    if (suggestions) {
+        IsleySuggestions.mount(suggestions, {
+            onChange: () => { listLoaded = false; refresh(); },
+        });
+    }
 });

@@ -1,0 +1,118 @@
+/* suggestions.css — detected waterings (suggestions.js): the panel on the
+ * Activities page, the dashboard banner and widget, and the nav badge.
+ * Colours from tokens.css.
+ */
+.nav-suggestion-badge {
+    margin-left: 0.3rem;
+    background: var(--color-info);
+    color: var(--color-on-info);
+    font-size: 0.68rem;
+    vertical-align: middle;
+}
+.nav-suggestion-badge[hidden] {
+    display: none;
+}
+
+.al-suggestions,
+.dash-suggestions-banner {
+    margin-bottom: 1.25rem;
+}
+.al-suggestions[hidden],
+.dash-suggestions-banner[hidden] {
+    display: none;
+}
+.dash-suggestions-widget {
+    margin-bottom: 2rem;
+}
+
+.sugg-panel {
+    padding: 0.85rem 1rem;
+    background: color-mix(in srgb, var(--color-info) 7%, var(--color-card));
+    border: 1px solid color-mix(in srgb, var(--color-info) 45%, var(--color-card-border));
+    border-radius: var(--radius-xl);
+}
+.dash-suggestions-widget .sugg-panel {
+    background: var(--color-card);
+    border-color: var(--color-card-border);
+}
+.sugg-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-fg);
+}
+.sugg-title i {
+    color: var(--color-info-text);
+}
+.sugg-count {
+    background: var(--color-info);
+    color: var(--color-on-info);
+    font-size: 0.7rem;
+}
+.sugg-group + .sugg-group {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-card-border);
+}
+.sugg-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    font-size: 0.9rem;
+}
+.sugg-icon {
+    color: var(--color-info-text);
+}
+.sugg-when {
+    font-size: 0.8rem;
+    color: var(--color-muted);
+}
+.sugg-plants {
+    list-style: none;
+    margin: 0.35rem 0 0.6rem;
+    padding: 0;
+    font-size: 0.85rem;
+}
+.sugg-plants li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.6rem;
+    padding: 0.15rem 0 0.15rem 1.4rem;
+}
+.sugg-plants a {
+    font-weight: 600;
+    text-decoration: none;
+}
+.sugg-rise {
+    color: var(--color-fg);
+}
+.sugg-probe {
+    font-size: 0.75rem;
+    color: var(--color-muted);
+}
+.sugg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding-left: 1.4rem;
+}
+.sugg-empty {
+    padding: 0.85rem 1rem;
+    background: var(--color-card);
+    border: 1px solid var(--color-card-border);
+    border-radius: var(--radius-xl);
+    color: var(--color-success-text);
+    font-size: 0.85rem;
+}
+.sugg-review-plants .form-check {
+    margin-bottom: 0.2rem;
+}
+/* The phone menu button repeats the count, since the menu is folded. */
+.nav-suggestion-badge--menu {
+    margin-left: 0.25rem;
+}

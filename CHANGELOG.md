@@ -58,7 +58,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or feeding is already logged within 12 hours. Tuned on real probe data:
   it found 13 of 17 logged waterings, typically within 5 minutes of the
   logged time. Probes lying out of the soil, and pushing them back into a
-  pot, don't count. (Reviewing suggestions comes next.)
+  pot, don't count.
+- Detected waterings show on the dashboard (a banner while any are
+  waiting, or a "Detected waterings" widget), at the top of the Activities
+  page, and as a count on the Activity Log menu item. Plants watered
+  together form one group: **Accept all** logs a watering on each at the
+  detected time, **Review…** lets you untick plants, log it as a feed or
+  another type with its measurements, and change the time or note, and
+  **Dismiss** sets it aside.
 
 ### Deprecated
 

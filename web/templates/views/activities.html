@@ -6,6 +6,8 @@
 <div class="container al-page" id="activitiesPage" data-can-edit="{{ if .loggedIn }}true{{ end }}">
     <h1 class="visually-hidden">{{ .lcl.activity_log_title }}</h1>
 
+    {{ if .loggedIn }}<div id="activitiesSuggestions" class="al-suggestions" hidden></div>{{ end }}
+
     <!-- Top Controls Bar -->
     <div class="list-controls activities-controls">
         <!-- Search + export row -->
@@ -125,6 +127,7 @@
 {{ template "modals/activity-edit-modal.html" . }}
 
 <script src="{{ asset "/static/js/isley-calendar.js" }}"></script>
+<script src="{{ asset "/static/js/suggestions.js" }}"></script>
 <script src="{{ asset "/static/js/activities.js" }}"></script>
 
 {{ template "common/footer.html" .}}

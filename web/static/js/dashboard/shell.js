@@ -147,7 +147,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         },
     };
 
-    build(initialLayout);
+    const origBuild = build;
+    // Others (the detected-waterings banner) want to know when the layout
+    // is drawn or redrawn.
+    D.board.build = (layout) => {
+        origBuild(layout);
+        D.afterBuild.forEach((fn) => fn(D.board, layout));
+    };
+    D.board.build(initialLayout);
     if (root.dataset.canEdit === "true" && D.initEditor) D.initEditor(D.board);
 
     if (empty) return;

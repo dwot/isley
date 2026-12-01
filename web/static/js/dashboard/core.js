@@ -134,6 +134,8 @@
     window.IsleyDashboard = {
         DEFAULT_LAYOUT,
         WIDTHS: [3, 4, 6, 8, 12],
+        // Functions called with (board, layout) after the layout is drawn.
+        afterBuild: [],
         register(type, def) { types[type] = def; },
         type(name) { return types[name]; },
         types() { return Object.keys(types); },

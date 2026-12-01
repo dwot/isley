@@ -110,6 +110,7 @@
                 if (!resp.ok) throw new Error(resp.statusText);
                 saved = (await resp.json()).layout || layout;
                 stop();
+                D.afterBuild.forEach((fn) => fn(board, saved));
                 uiMessages.showToast(t("dash_layout_saved", "Dashboard layout saved."), "success");
             } catch (e) {
                 uiMessages.showToast(t("dash_layout_save_failed", "Couldn't save the dashboard layout."), "danger");

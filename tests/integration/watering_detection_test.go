@@ -3,6 +3,9 @@ package integration
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"io"
+	"net/http"
 	"testing"
 	"time"
 
@@ -241,4 +244,127 @@ func TestWatering_SettingsAreChecked(t *testing.T) {
 	got, err := f.svc.Watering.Settings(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, service.WateringSettings{Enabled: true, MinRise: 8}, got)
+}
+
+// seedSuggestion inserts a pending suggestion directly.
+func seedSuggestion(t *testing.T, db *sql.DB, plant, sensor int, at time.Time, group string) int {
+	t.Helper()
+	var id int
+	require.NoError(t, db.QueryRow(`INSERT INTO activity_suggestion (plant_id, sensor_id, detected_at, before_value, after_value, group_key)
+		VALUES ($1, $2, $3, 28, 44, $4) RETURNING id`, plant, sensor, at.UTC().Format("2006-01-02 15:04:05"), group).Scan(&id))
+	return id
+}
+
+func TestSuggestions_HTTPAcceptDismiss(t *testing.T) {
+	t.Parallel()
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	fix := seedActivityHTTP(t, db)
+	plant2 := testutil.SeedPlant(t, db, "Plant 2", 1, 1)
+	sensor := testutil.SeedSensor(t, db, "ecowitt", "gw", "Soil.1")
+	at := time.Date(2026, 11, 20, 5, 0, 0, 0, time.UTC)
+	a := seedSuggestion(t, db, int(fix.PlantID), sensor, at, "g1")
+	b := seedSuggestion(t, db, plant2, sensor, at.Add(5*time.Minute), "g1")
+	c3 := seedSuggestion(t, db, plant2, sensor, at.Add(48*time.Hour), "g2")
+
+	testutil.SeedAdmin(t, db, "sugg-pw")
+	c := server.LoginAsAdmin(t, "sugg-pw")
+	csrf := c.FetchMetaCSRFToken("/")
+
+	// The list groups them, newest group first, with the activity types.
+	resp := c.Get("/suggestions")
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	var list struct {
+		Groups []struct {
+			Key         string `json:"key"`
+			Suggestions []struct {
+				ID int `json:"id"`
+			} `json:"suggestions"`
+		} `json:"groups"`
+		Count         int              `json:"count"`
+		ActivityTypes []map[string]any `json:"activity_types"`
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&list))
+	resp.Body.Close()
+	assert.Equal(t, 3, list.Count)
+	require.Len(t, list.Groups, 2)
+	assert.Equal(t, "g2", list.Groups[0].Key)
+	assert.Len(t, list.Groups[1].Suggestions, 2)
+	assert.NotEmpty(t, list.ActivityTypes)
+
+	// The page shows the count in the nav badge.
+	page := c.Get("/plants")
+	body, _ := io.ReadAll(page.Body)
+	page.Body.Close()
+	assert.Contains(t, string(body), `nav-suggestion-badge`)
+	assert.Regexp(t, `nav-suggestion-badge"[^>]*>3<`, string(body))
+
+	// Accept all of g1 with the defaults: Water, at the detected time, a note on the rise.
+	resp = c.SessionPostJSON(t, "/suggestions/accept", csrf, map[string]any{"ids": []int{a, b}})
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+	var typeID int
+	var note, date string
+	require.NoError(t, db.QueryRow(`SELECT activity_id, note, date FROM plant_activity WHERE plant_id = $1`, fix.PlantID).Scan(&typeID, &note, &date))
+	assert.Equal(t, fix.WaterID, typeID)
+	assert.Contains(t, note, "+16 points")
+	assert.Contains(t, date, "2026-11-20")
+
+	// Accepting them again is a 404; nothing more is logged.
+	resp = c.SessionPostJSON(t, "/suggestions/accept", csrf, map[string]any{"ids": []int{a}})
+	resp.Body.Close()
+	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+
+	// Review: g2 as a Feed with a note, a time and a measurement.
+	resp = c.SessionPostJSON(t, "/suggestions/accept", csrf, map[string]any{
+		"ids": []int{c3}, "activity_id": fix.FeedID, "note": "Bloom A+B", "date": "2026-11-22T06:30:00",
+		"measurements": []map[string]any{{"metric_id": fix.HeightID, "value": 42}},
+	})
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+	var feedNote string
+	require.NoError(t, db.QueryRow(`SELECT note FROM plant_activity WHERE plant_id = $1 AND activity_id = $2`, plant2, fix.FeedID).Scan(&feedNote))
+	assert.Equal(t, "Bloom A+B", feedNote)
+	var measured float64
+	require.NoError(t, db.QueryRow(`SELECT value FROM plant_measurements WHERE plant_id = $1`, plant2).Scan(&measured))
+	assert.Equal(t, 42.0, measured)
+
+	// Dismiss: a new one goes straight to dismissed.
+	d := seedSuggestion(t, db, plant2, sensor, at.Add(96*time.Hour), "g3")
+	resp = c.SessionPostJSON(t, "/suggestions/dismiss", csrf, map[string]any{"ids": []int{d}})
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+	var status string
+	require.NoError(t, db.QueryRow(`SELECT status FROM activity_suggestion WHERE id = $1`, d).Scan(&status))
+	assert.Equal(t, "dismissed", status)
+	var statuses []string
+	rows, err := db.Query(`SELECT status FROM activity_suggestion ORDER BY id`)
+	require.NoError(t, err)
+	for rows.Next() {
+		var s string
+		require.NoError(t, rows.Scan(&s))
+		statuses = append(statuses, s)
+	}
+	rows.Close()
+	assert.Equal(t, []string{"accepted", "accepted", "accepted", "dismissed"}, statuses)
+}
+
+func TestSuggestions_GuestsCantSeeOrAct(t *testing.T) {
+	t.Parallel()
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	c := server.NewClient(t)
+	for _, req := range []func() *http.Response{
+		func() *http.Response { return c.Get("/suggestions") },
+		func() *http.Response {
+			return c.SessionPostJSON(t, "/suggestions/accept", "", map[string]any{"ids": []int{1}})
+		},
+		func() *http.Response {
+			return c.SessionPostJSON(t, "/suggestions/dismiss", "", map[string]any{"ids": []int{1}})
+		},
+	} {
+		resp := req()
+		resp.Body.Close()
+		assert.NotEqual(t, http.StatusOK, resp.StatusCode)
+	}
 }

@@ -75,6 +75,7 @@ var dashboardWidgetTypes = map[string]dashboardWidgetType{
 			"feed_days":  checkOneOf(dayChoices...),
 		},
 	},
+	"suggestions": {},
 	"progress": {
 		Variants: []string{"bars", "table"},
 		Settings: map[string]func(any) error{"zone_id": checkPositiveInt},
