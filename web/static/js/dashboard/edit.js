@@ -339,9 +339,9 @@
                             <span class="form-check-label">${esc(s.name)} <span class="text-muted small">${esc(D.parts.fmtReading(s))}${esc(s.unit || "")}</span></span>
                         </label>`).join("")}
                     </fieldset>`).join("");
-                    return `<div class="mb-3"${show} data-key="${field.key}" data-kind="sensors">
+                    return `<div class="mb-3"${show} data-key="${field.key}" data-kind="sensors" data-max="${field.max || 50}">
                         <span class="form-label d-block">${esc(t("title_sensors", "Sensors"))}</span>
-                        <p class="form-text mt-0">${esc(t("dash_sensors_pick_hint", "Tick the sensors to show, in any zone. With none ticked, the widget shows every sensor in the zone above."))}</p>
+                        <p class="form-text mt-0">${esc(t("dash_sensors_pick_hint", "Tick the sensors to show, in any zone. With none ticked, the widget shows every sensor in the zone above."))}${field.max ? " " + esc(t("dash_sensors_pick_max", "Up to {n}.").replace("{n}", field.max)) : ""}</p>
                         <div class="dash-sensor-pick">${groups || `<p class="text-muted small mb-0">${esc(t("dash_no_sensors_here", "No sensors to show."))}</p>`}</div>
                     </div>`;
                 }
@@ -362,6 +362,16 @@
                     <div class="form-text">${esc(t("dash_width_hint", "Part-width widgets sit side by side on a wide screen; on a phone every widget is full width."))}</div></div>
                 ${(def.settings || []).map(fieldHTML).join("")}`;
 
+            body.querySelectorAll("[data-kind=sensors]").forEach((f) => {
+                const boxes = [...f.querySelectorAll("input[type=checkbox]")];
+                const cap = () => {
+                    const full = boxes.filter((b) => b.checked).length >= Number(f.dataset.max);
+                    boxes.forEach((b) => { b.disabled = full && !b.checked; });
+                };
+                boxes.forEach((b) => b.addEventListener("change", cap));
+                cap();
+            });
+
             const applyShowFor = () => body.querySelectorAll("[data-show-for]").forEach((f) => {
                 f.hidden = !f.dataset.showFor.split(" ").includes(variant);
             });
@@ -379,7 +389,7 @@
                     if (f.dataset.kind === "select" && f.value) out[key] = f.value;
                     if (f.dataset.kind === "sensors") {
                         const ids = [...f.querySelectorAll("input:checked")].map((c) => Number(c.value));
-                        if (ids.length) out[key] = ids.slice(0, 50);
+                        if (ids.length) out[key] = ids.slice(0, Number(f.dataset.max) || 50);
                     }
                 });
                 if (Object.keys(out).length) next.settings = out;

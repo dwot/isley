@@ -225,9 +225,49 @@ func TestSensorSparklines(t *testing.T) {
 	assert.Equal(t, 50.0, points[2][1])
 	assert.NotContains(t, got.Sensors, "99999", "unknown sensors are left out")
 
-	for _, q := range []string{"", "ids=x", fmt.Sprintf("ids=%d&hours=0", sensorID), fmt.Sprintf("ids=%d&hours=500", sensorID)} {
+	resp = c.Get(fmt.Sprintf("/sensors/sparklines?ids=%d&hours=6&points=300", sensorID))
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+
+	for _, q := range []string{"", "ids=x", fmt.Sprintf("ids=%d&hours=0", sensorID), fmt.Sprintf("ids=%d&hours=500", sensorID),
+		fmt.Sprintf("ids=%d&points=5", sensorID), fmt.Sprintf("ids=%d&points=301", sensorID)} {
 		resp := c.Get("/sensors/sparklines?" + q)
 		resp.Body.Close()
 		assert.Equal(t, http.StatusBadRequest, resp.StatusCode, q)
+	}
+}
+
+func TestDashboardLayout_Step5Widgets(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	testutil.SeedAdmin(t, db, "dash-pw")
+	c := server.LoginAsAdmin(t, "dash-pw")
+	csrf := c.FetchMetaCSRFToken("/")
+
+	good := service.DashboardLayout{Version: 1, Widgets: []service.DashboardWidget{
+		{ID: "g", Type: "graph", Width: 8, Settings: map[string]any{"sensor_ids": []int{1, 2}, "range": "6h"}},
+		{ID: "a", Type: "activity", Variant: "table", Width: 4, Settings: map[string]any{"count": "20"}},
+		{ID: "n", Type: "attention", Width: 6, Settings: map[string]any{"water_days": "2", "feed_days": "7"}},
+		{ID: "p", Type: "progress", Variant: "table", Width: 6},
+		{ID: "w", Type: "calendar", Variant: "week", Width: 6},
+		{ID: "l", Type: "calendar", Variant: "agenda", Width: 6},
+	}}
+	resp := c.SessionPutJSON(t, "/dashboard/layout", csrf, good)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+
+	bad := service.DashboardLayout{Version: 1, Widgets: []service.DashboardWidget{
+		{ID: "g", Type: "graph", Width: 8, Settings: map[string]any{"sensor_ids": []int{1, 2, 3, 4, 5, 6, 7, 8, 9}}},
+		{ID: "a", Type: "activity", Width: 4, Settings: map[string]any{"count": "500"}},
+		{ID: "n", Type: "attention", Width: 6, Settings: map[string]any{"water_days": 3}},
+		{ID: "p", Type: "progress", Variant: "pie", Width: 6},
+	}}
+	resp = c.SessionPutJSON(t, "/dashboard/layout", csrf, bad)
+	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	fields := decodeLayout(t, resp).Fields
+	for _, f := range []string{"widgets[0].settings.sensor_ids", "widgets[1].settings.count", "widgets[2].settings.water_days", "widgets[3].variant"} {
+		assert.Contains(t, fields, f)
 	}
 }

@@ -368,5 +368,28 @@
         }
     }
 
+    // Pieces the dashboard's week and agenda calendars reuse.
+    IsleyCalendar.typeColor = typeColor;
+    IsleyCalendar.addDays = addDays;
+    IsleyCalendar.weekStart = weekStart;
+    IsleyCalendar.parseDay = parseDay;
+    // The compact marks for a day's events (dots, rings, icons).
+    IsleyCalendar.markers = (events) => IsleyCalendar.prototype.dots.call(null, events);
+    // Events between two days (inclusive), grouped by day: Map(day → [event]).
+    IsleyCalendar.fetchEvents = async (from, to, filters = {}) => {
+        const params = new URLSearchParams();
+        Object.entries(filters).forEach(([k, v]) => { if (v) params.set(k, v); });
+        params.set("from", from);
+        params.set("to", to);
+        const res = await fetch(`/activities/calendar?${params}`);
+        if (!res.ok) throw new Error(res.statusText);
+        const byDay = new Map();
+        ((await res.json()).events || []).forEach((ev) => {
+            if (!byDay.has(ev.day)) byDay.set(ev.day, []);
+            byDay.get(ev.day).push(ev);
+        });
+        return byDay;
+    };
+
     window.IsleyCalendar = IsleyCalendar;
 })();

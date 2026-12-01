@@ -49,9 +49,37 @@ type dashboardWidgetType struct {
 }
 
 var dashboardWidgetTypes = map[string]dashboardWidgetType{
-	"summary":  {},
-	"calendar": {Settings: map[string]func(any) error{"zone_id": checkPositiveInt}},
-	"zones":    {Settings: map[string]func(any) error{"zone_id": checkPositiveInt}},
+	"summary": {},
+	"calendar": {
+		Variants: []string{"month", "week", "agenda"},
+		Settings: map[string]func(any) error{"zone_id": checkPositiveInt},
+	},
+	"graph": {
+		Settings: map[string]func(any) error{
+			"zone_id":    checkPositiveInt,
+			"sensor_ids": checkIDList(dashboardMaxGraphSensors),
+			"range":      checkOneOf("6h", "24h", "7d"),
+		},
+	},
+	"activity": {
+		Variants: []string{"list", "table"},
+		Settings: map[string]func(any) error{
+			"zone_id": checkPositiveInt,
+			"count":   checkOneOf("5", "10", "20"),
+		},
+	},
+	"attention": {
+		Settings: map[string]func(any) error{
+			"zone_id":    checkPositiveInt,
+			"water_days": checkOneOf(dayChoices...),
+			"feed_days":  checkOneOf(dayChoices...),
+		},
+	},
+	"progress": {
+		Variants: []string{"bars", "table"},
+		Settings: map[string]func(any) error{"zone_id": checkPositiveInt},
+	},
+	"zones": {Settings: map[string]func(any) error{"zone_id": checkPositiveInt}},
 	"plants": {
 		Variants: []string{"cards", "table", "compact"},
 		Settings: map[string]func(any) error{"zone_id": checkPositiveInt},
@@ -68,6 +96,12 @@ var dashboardWidgetTypes = map[string]dashboardWidgetType{
 
 // DashboardMaxSensors caps how many sensors one widget may pick.
 const DashboardMaxSensors = 50
+
+// A graph draws one line per sensor; more than this is unreadable.
+const dashboardMaxGraphSensors = 8
+
+// The day thresholds the Needs attention widget offers.
+var dayChoices = []string{"1", "2", "3", "4", "5", "6", "7", "10", "14"}
 
 // Setting values arrive as decoded JSON: numbers are float64.
 

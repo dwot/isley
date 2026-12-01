@@ -45,6 +45,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   table). "Add widget" opens a picker; each widget's gear sets its look,
   width, and which zone it shows (Plants, Sensors, Zones and Calendar), and
   a Sensors widget can show sensors you pick from any zone.
+- More dashboard widgets: **Sensor graph** (up to eight sensors over 6 h,
+  24 h or 7 d, an axis per unit), **Recent activity** (the latest 5, 10 or
+  20 log entries, as a list or table), **Needs attention** (plants overdue
+  for water or feed at the thresholds you choose, and harvests due within
+  a week), and **Grow progress** (each plant's day in its strain's cycle as
+  a bar, with the estimated harvest date). The Calendar widget gains a
+  **Week** strip and a **Last 7 days** agenda alongside the month.
 
 ### Deprecated
 

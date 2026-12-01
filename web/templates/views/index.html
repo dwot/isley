@@ -10,7 +10,7 @@
     <h1 class="visually-hidden">{{ .lcl.title_dashboard }}</h1>
 
     <!-- Widgets: dashboard/shell.js draws them from the layout -->
-    <div id="dashWidgets" class="dash-widgets" data-layout="{{ .dashboardLayout }}" data-zones="{{ .dashboardZones }}"{{ if .loggedIn }} data-can-edit="true"{{ end }}></div>
+    <div id="dashWidgets" class="dash-widgets" data-layout="{{ .dashboardLayout }}" data-zones="{{ .dashboardZones }}" data-chart-src="{{ asset "/static/vendor/chartjs/chart.umd.min.js" }}" data-chart-adapter-src="{{ asset "/static/js/chart-zone-adapter.js" }}"{{ if .loggedIn }} data-can-edit="true"{{ end }}></div>
 
     <!-- Empty state -->
     <div id="dashEmpty" class="dash-empty" style="display:none;">
@@ -27,6 +27,10 @@
 <script src="{{ asset "/static/js/dashboard/widget-zones.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/widget-plants.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/widget-sensors.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-graph.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-activity.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-attention.js" }}"></script>
+<script src="{{ asset "/static/js/dashboard/widget-progress.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/edit.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/shell.js" }}"></script>
 

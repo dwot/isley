@@ -70,13 +70,18 @@ func ResetDashboardLayout(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"layout": service.DefaultDashboardLayout(), "saved": false})
 }
 
-// sparklinePoints is about how many points a sparkline gets.
-const sparklinePoints = 48
+// sparklinePoints is about how many points a sparkline gets unless the
+// request asks for more (a dashboard graph asks for up to maxSparkPoints).
+const (
+	sparklinePoints = 48
+	maxSparkPoints  = 300
+)
 
 // SensorSparklines serves GET /sensors/sparklines?ids=1,2,3&hours=24: a
-// short history for each sensor, averaged into about 48 buckets, for the
-// dashboard's sensor sparklines. At most DashboardMaxSensors ids; hours is
-// 1 to 168 (default 24). Unknown ids are left out.
+// short history for each sensor, averaged into about 48 buckets (points=
+// 10 to 300 for more), for the dashboard's sparklines and graphs. At most
+// DashboardMaxSensors ids; hours is 1 to 168 (default 24). Unknown ids are
+// left out.
 //
 //	{ "sensors": { "3": [[unixMillis, value], ...], ... } }
 func SensorSparklines(c *gin.Context) {
@@ -100,10 +105,20 @@ func SensorSparklines(c *gin.Context) {
 		hours = n
 	}
 
+	points := sparklinePoints
+	if v := c.Query("points"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 10 || n > maxSparkPoints {
+			apiBadRequest(c, "api_invalid_input")
+			return
+		}
+		points = n
+	}
+
 	svc := ServicesFromContext(c)
 	to := svc.TimeZones().Now(svc.Clock())
 	from := to.Add(-time.Duration(hours) * time.Hour)
-	bucket := time.Duration(hours) * time.Hour / sparklinePoints
+	bucket := time.Duration(hours) * time.Hour / time.Duration(points)
 	if bucket < time.Minute {
 		bucket = time.Minute
 	}
@@ -119,11 +134,11 @@ func SensorSparklines(c *gin.Context) {
 			apiInternalError(c, "api_sensor_query_failed")
 			return
 		}
-		points := make([][2]float64, 0, len(buckets))
+		line := make([][2]float64, 0, len(buckets))
 		for _, b := range buckets {
-			points = append(points, [2]float64{float64(b.Start.UnixMilli()), b.Avg})
+			line = append(line, [2]float64{float64(b.Start.UnixMilli()), b.Avg})
 		}
-		out[strconv.Itoa(id)] = points
+		out[strconv.Itoa(id)] = line
 	}
 	c.JSON(http.StatusOK, gin.H{"sensors": out})
 }

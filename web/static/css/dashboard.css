@@ -938,3 +938,160 @@
     letter-spacing: 0.04em;
     color: var(--color-muted);
 }
+
+/* ── Step 5 widgets: graph, recent activity, attention, progress ─── */
+.dash-graph-widget,
+.dash-activity-widget,
+.dash-attention-widget,
+.dash-progress-widget {
+    margin-bottom: 2rem;
+}
+.dash-graph-card {
+    position: relative;
+    height: 260px;
+    padding: 0.75rem;
+    background: var(--color-card);
+    border: 1px solid var(--color-card-border);
+    border-radius: var(--radius-xl);
+}
+.dash-graph-card .dash-widget-notice {
+    margin: 0;
+}
+.dash-activity-list,
+.dash-attention-list,
+.dash-progress-list {
+    list-style: none;
+    margin: 0;
+    padding: 0.25rem 0;
+    background: var(--color-card);
+    border: 1px solid var(--color-card-border);
+    border-radius: var(--radius-xl);
+}
+.dash-activity-list li,
+.dash-attention-list li,
+.dash-progress-list li {
+    padding: 0.45rem 0.9rem;
+    font-size: 0.85rem;
+}
+.dash-activity-list li + li,
+.dash-attention-list li + li,
+.dash-progress-list li + li {
+    border-top: 1px solid var(--color-card-border);
+}
+.dash-activity-list li {
+    display: flex;
+    gap: 0.55rem;
+}
+.dash-activity-marker {
+    padding-top: 0.35rem;
+}
+.dash-activity-main {
+    min-width: 0;
+}
+.dash-activity-when {
+    margin-left: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+}
+.dash-activity-note {
+    font-size: 0.78rem;
+    color: var(--color-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dash-table-note {
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dash-attention-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.6rem;
+}
+.dash-attention-clear {
+    padding: 0.85rem 1rem;
+    background: var(--color-card);
+    border: 1px solid var(--color-card-border);
+    border-radius: var(--radius-xl);
+    color: var(--color-success-text);
+    font-size: 0.85rem;
+}
+.dash-progress-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.6rem;
+}
+.dash-progress-harvest {
+    margin-left: auto;
+    font-size: 0.78rem;
+    color: var(--color-muted);
+}
+.dash-progress-bar {
+    height: 0.45rem;
+    margin: 0.4rem 0 0.2rem;
+    background: color-mix(in srgb, var(--color-fg) 10%, transparent);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+}
+.dash-progress-bar span {
+    display: block;
+    height: 100%;
+    background: var(--stage-flower);
+    border-radius: var(--radius-pill);
+}
+.dash-progress-bar span.is-over {
+    background: var(--stage-harvest);
+}
+.dash-progress-label {
+    font-size: 0.75rem;
+    color: var(--color-muted);
+}
+
+/* Calendar week strip and agenda (widget-calendar.js) */
+.dash-calendar--week .dash-calendar-body,
+.dash-calendar--agenda .dash-calendar-body {
+    grid-template-columns: minmax(0, 1fr);
+}
+.dash-calendar--week .dash-calendar-day {
+    max-height: none;
+    padding-left: 0;
+    padding-top: 1rem;
+    border-left: 0;
+    border-top: 1px solid var(--color-card-border);
+}
+.dash-week .cal-title {
+    flex: 1;
+    text-align: center;
+}
+.dash-week-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+}
+.dash-week-dow {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+}
+.dash-week-day {
+    min-height: 4.25rem;
+}
+.dash-agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+.dash-agenda .dash-widget-notice {
+    margin: 0;
+}
+.dash-agenda-day + .dash-agenda-day {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-card-border);
+}
