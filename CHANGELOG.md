@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The dashboard is now built from widgets (summary, calendar, zones) laid
+  out on a grid. It looks and behaves as before; this is the groundwork for
+  arranging, adding and removing widgets.
+
 ### Deprecated
 
 ### Removed
