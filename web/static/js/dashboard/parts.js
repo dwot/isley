@@ -71,11 +71,27 @@
             showThumbnail(imageUrl + "?t=" + Date.now());
         }
 
-        thumb.addEventListener("click", () => {
+        // Load Video.js on demand the first time a stream is played.
+        let starting = false;
+
+        async function playStream() {
             // While playing, Video.js has its own controls; only the stop
             // button collapses.
-            if (activePlayers[videoId]) return;
+            if (activePlayers[videoId] || starting) return;
             if (!stream.url || !stream.url.endsWith(".m3u8")) return;
+
+            starting = true;
+            try {
+                await window.IsleyVideoJs.load();
+            } catch (_) {
+                starting = false;
+                uiMessages.showToast(
+                    t("stream_player_failed", "Could not load the video player"),
+                    "danger"
+                );
+                return;
+            }
+            starting = false;
 
             for (const id of Object.keys(activePlayers)) disposePlayer(id);
             document.querySelectorAll(".dash-stream-thumb--playing").forEach((other) => {
@@ -108,6 +124,25 @@
             activePlayers[videoId] = player;
             player.src({ src: stream.url, type: "application/vnd.apple.mpegurl" });
             player.ready(function () { this.play(); });
+        }
+
+        thumb.addEventListener("click", playStream);
+
+        // Start fetching Video.js as soon as the pointer or keyboard focus
+        // reaches the card, so the first click usually finds it ready.
+        const prefetch = () => { window.IsleyVideoJs.load().catch(() => {}); };
+        thumb.addEventListener("pointerenter", prefetch, { once: true });
+        thumb.addEventListener("focus", prefetch, { once: true });
+
+        thumb.tabIndex = 0;
+        thumb.setAttribute("role", "button");
+        thumb.setAttribute("aria-label", `Play ${stream.name || "stream"}`);
+        thumb.addEventListener("keydown", (e) => {
+            if (e.target !== thumb) return;
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                playStream();
+            }
         });
 
         thumb.addEventListener("stream-collapse", collapsePlayer);
