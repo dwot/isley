@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The dashboard loads Video.js and its stylesheet only when a stream starts
+  playing, instead of downloading the player on every page load.
+
 ### Deprecated
 
 ### Removed
