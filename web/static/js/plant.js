@@ -135,6 +135,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (hist) openEditStatusModal(hist);
                 } else if (isFuture) {
                     advanceToStatus(sid, name);
+                } else if (currentStepIndex >= 0 && idx < currentStepIndex) {
+                    // A skipped earlier stage (e.g. plant created in Veg):
+                    // back-fill it, then the user can click again to edit.
+                    backfillStatus(sid, idx);
                 }
             });
         }
@@ -178,6 +182,40 @@ document.addEventListener("DOMContentLoaded", () => {
             new bootstrap.Modal(editModalEl).show();
         } catch (e) {
             console.error("Failed to open edit status modal", e);
+        }
+    }
+
+    // Create a history entry for an earlier stage that was never logged.
+    // The date is placed between the nearest logged stages on either side
+    // (or one hour before the nearest later one) so the plant's current
+    // status, which is the entry with the latest date, does not change.
+    let backfillInFlight = false;
+    async function backfillStatus(sid, idx) {
+        // A second click before the page reloads would log the stage twice.
+        if (backfillInFlight) return;
+        backfillInFlight = true;
+        const dateOf = h => new Date(h.date || h.Date);
+        let leftDate = null, rightDate = null;
+        for (let i = idx - 1; i >= 0; i--) {
+            const h = reachedByStatusId[parseInt(statusOptions[i].dataset.statusId, 10)];
+            if (h) { leftDate = dateOf(h); break; }
+        }
+        for (let i = idx + 1; i < statusOptions.length; i++) {
+            const h = reachedByStatusId[parseInt(statusOptions[i].dataset.statusId, 10)];
+            if (h) { rightDate = dateOf(h); break; }
+        }
+        let when;
+        if (leftDate && rightDate) when = new Date((leftDate.getTime() + rightDate.getTime()) / 2);
+        else if (rightDate) when = new Date(rightDate.getTime() - 3600 * 1000);
+        else if (leftDate) when = new Date(leftDate.getTime() + 3600 * 1000);
+        else when = new Date();
+        try {
+            await window.postStatus(plantId, sid, IsleyTime.toInput(when));
+            location.reload();
+        } catch (err) {
+            console.error(err);
+            backfillInFlight = false;
+            if (window.uiMessages) uiMessages.showToast(uiMessages.t('failed_to_create_placeholder_status', 'Failed to create placeholder status'), "danger");
         }
     }
 

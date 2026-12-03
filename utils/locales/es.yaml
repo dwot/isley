@@ -835,8 +835,6 @@ failed_to_decorate_image: "No se pudieron guardar los cambios de la imagen"
 error_deleting_image: "Error al eliminar la imagen"
 image_deleted_successfully: "Imagen eliminada correctamente"
 error_recording_activity: "Error al registrar la actividad"
-edit_modal_not_found: "No se encontró el cuadro de edición"
-edit_modal_inputs_not_found: "No se encontraron los campos del cuadro de edición"
 
 # Smoke report criteria — Settings UI (Task 7)
 title_smoke_criteria: "Criterios de cata"

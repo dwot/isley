@@ -837,8 +837,6 @@ failed_to_decorate_image: "Bildänderungen konnten nicht gespeichert werden"
 error_deleting_image: "Fehler beim Löschen des Bildes"
 image_deleted_successfully: "Bild erfolgreich gelöscht"
 error_recording_activity: "Fehler beim Erfassen der Aktivität"
-edit_modal_not_found: "Bearbeitungsdialog nicht gefunden"
-edit_modal_inputs_not_found: "Eingabefelder des Bearbeitungsdialogs nicht gefunden"
 
 # Smoke report criteria — Settings UI (Task 7)
 title_smoke_criteria: "Verkostungskriterien"
