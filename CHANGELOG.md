@@ -32,6 +32,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.8.1] - 2026-12-03
+
+A small fix release: the plant timeline can back-fill earlier stages again, and
+the dashboard stops downloading Video.js until a stream plays. No database
+migrations.
+
+### Fixed
+
+- Plant page: the timeline can add earlier stages again. On a plant created in a
+  later stage (Veg, say), clicking an earlier stage that has no entry now logs it,
+  dated between its neighbours, and a second click edits the date. Clicking did
+  nothing since the timeline replaced the status ribbon. (#298)
+
+### Changed
+
+- The dashboard loads Video.js and its stylesheet only when a stream starts
+  playing, instead of downloading the player on every page load. Stream cards
+  can also be started from the keyboard (Enter or Space). (#299)
+- Dependencies: modelcontextprotocol/go-sdk 1.9.0 (#296), libopenapi 0.45.1
+  (#297); CI: sigstore/cosign-installer 4.1.4 (#295).
+
+### Removed
+
+- The unused plant status ribbon (script, styles and two translation strings). The
+  plant timeline replaced it and nothing has rendered it since. (#298)
+
 ## [2.8.0] - 2026-12-01
 
 An activity calendar, a dashboard you can arrange yourself, and watering

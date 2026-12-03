@@ -2,11 +2,12 @@
 <!--index.html - Dashboard-->
 
 {{ template "common/header.html" .}}
-<script src="{{ asset "/static/vendor/video-js/video.min.js" }}"></script>
-<link rel="stylesheet" href="{{ asset "/static/vendor/video-js/video-js.min.css" }}">
 {{ template "common/header2.html" .}}
 
-<div class="container" data-poll-interval="{{ .pollInterval }}">
+<div class="container"
+     data-poll-interval="{{ .pollInterval }}"
+     data-video-js-src="{{ asset "/static/vendor/video-js/video.min.js" }}"
+     data-video-js-css="{{ asset "/static/vendor/video-js/video-js.min.css" }}">
     <h1 class="visually-hidden">{{ .lcl.title_dashboard }}</h1>
 
     <!-- Widgets: dashboard/shell.js draws them from the layout -->
@@ -19,6 +20,7 @@
     </div>
 </div>
 
+<script src="{{ asset "/static/js/video-js-loader.js" }}"></script>
 <script src="{{ asset "/static/js/isley-calendar.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/core.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/parts.js" }}"></script>

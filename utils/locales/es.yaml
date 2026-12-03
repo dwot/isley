@@ -315,6 +315,7 @@ failed_to_add_stream: "No se pudo agregar la transmisión. Por favor, inténtelo
 failed_to_update_stream: "No se pudo actualizar la transmisión. Por favor, inténtelo de nuevo."
 failed_to_delete_stream: "No se pudo eliminar la transmisión. Por favor, inténtelo de nuevo."
 delete_stream_confirm: "¿Está seguro de que desea eliminar esta transmisión?"
+stream_player_failed: "No se pudo cargar el reproductor de vídeo"
 stream_grab_enabled: "Habilitar captura de transmisión"
 stream_grab_enabled_desc: "Habilite esta opción para capturar y almacenar imágenes de la transmisión."
 stream_grab_interval: "Intervalo de captura de transmisión"
@@ -835,8 +836,6 @@ failed_to_decorate_image: "No se pudieron guardar los cambios de la imagen"
 error_deleting_image: "Error al eliminar la imagen"
 image_deleted_successfully: "Imagen eliminada correctamente"
 error_recording_activity: "Error al registrar la actividad"
-edit_modal_not_found: "No se encontró el cuadro de edición"
-edit_modal_inputs_not_found: "No se encontraron los campos del cuadro de edición"
 
 # Smoke report criteria — Settings UI (Task 7)
 title_smoke_criteria: "Criterios de cata"

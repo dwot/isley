@@ -315,6 +315,7 @@ failed_to_add_stream: "Stream konnte nicht hinzugefügt werden. Bitte versuchen 
 failed_to_update_stream: "Stream konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut."
 failed_to_delete_stream: "Stream konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
 delete_stream_confirm: "Sind Sie sicher, dass Sie diesen Stream löschen möchten?"
+stream_player_failed: "Der Videoplayer konnte nicht geladen werden"
 stream_grab_enabled: "Stream-Aufnahme aktivieren"
 stream_grab_enabled_desc: "Aktivieren Sie diese Option, um Bilder aus dem Stream zu erfassen und zu speichern."
 stream_grab_interval: "Stream-Aufnahmeintervall"
@@ -837,8 +838,6 @@ failed_to_decorate_image: "Bildänderungen konnten nicht gespeichert werden"
 error_deleting_image: "Fehler beim Löschen des Bildes"
 image_deleted_successfully: "Bild erfolgreich gelöscht"
 error_recording_activity: "Fehler beim Erfassen der Aktivität"
-edit_modal_not_found: "Bearbeitungsdialog nicht gefunden"
-edit_modal_inputs_not_found: "Eingabefelder des Bearbeitungsdialogs nicht gefunden"
 
 # Smoke report criteria — Settings UI (Task 7)
 title_smoke_criteria: "Verkostungskriterien"
