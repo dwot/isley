@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"math"
 	"slices"
@@ -236,30 +237,20 @@ type rollupHour struct {
 // rollupHours returns the hourly rollup rows in [from, to), oldest first.
 func (s *SensorService) rollupHours(ctx context.Context, id int, from, to time.Time) ([]rollupHour, error) {
 	z := s.deps.Zones
-	rows, err := s.deps.DB.QueryContext(ctx, `
+	return queryRows(ctx, s.deps.DB, fmt.Sprintf("sensor %d rollup", id), `
 		SELECT bucket, min_val, max_val, avg_val, sample_count FROM sensor_data_hourly
 		WHERE sensor_id = $1 AND bucket >= $2 AND bucket < $3
-		ORDER BY bucket`, id, z.ToSystem(from), z.ToSystem(to))
-	if err != nil {
-		return nil, fmt.Errorf("sensor %d rollup: %w", id, err)
-	}
-	defer rows.Close()
-	var hours []rollupHour
-	for rows.Next() {
+		ORDER BY bucket`, func(rows *sql.Rows) (rollupHour, error) {
 		var (
 			h  rollupHour
 			at chrono.Stored
 		)
 		if err := rows.Scan(&at, &h.lo, &h.hi, &h.avg, &h.count); err != nil {
-			return nil, fmt.Errorf("scan rollup: %w", err)
+			return rollupHour{}, fmt.Errorf("scan rollup: %w", err)
 		}
 		h.at = z.FromSystem(at.Time)
-		hours = append(hours, h)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("sensor %d rollup: %w", id, err)
-	}
-	return hours, nil
+		return h, nil
+	}, id, z.ToSystem(from), z.ToSystem(to))
 }
 
 // addRaw adds the readings in [from, to) and returns how many there were.

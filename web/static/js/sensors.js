@@ -64,58 +64,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const visibility = filterVisibility.value;
 
         data = list.filterByText(data, query, ["name", "zone", "source", "device", "type", "unit"]);
-        if (zone) {
-            data = data.filter(s => s.zone === zone);
-        }
-        if (source) {
-            data = data.filter(s => s.source === source);
-        }
-        if (visibility) {
-            data = data.filter(s => s.visibility === visibility);
-        }
+        data = list.filterBySelect(data, zone, "zone");
+        data = list.filterBySelect(data, source, "source");
+        data = list.filterBySelect(data, visibility, "visibility");
 
         // Use table header sort if active, otherwise use dropdown
         const { key, asc } = sortableTable.getSort();
-
-        data.sort((a, b) => {
-            let va, vb;
-            switch (key) {
-                case "name":
-                    va = (a.name || "").toLowerCase();
-                    vb = (b.name || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "zone":
-                    va = (a.zone || "").toLowerCase();
-                    vb = (b.zone || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "source":
-                    va = (a.source || "").toLowerCase();
-                    vb = (b.source || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "device":
-                    va = (a.device || "").toLowerCase();
-                    vb = (b.device || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "type":
-                    va = (a.type || "").toLowerCase();
-                    vb = (b.type || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "unit":
-                    va = (a.unit || "").toLowerCase();
-                    vb = (b.unit || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "visibility":
-                    va = (a.visibility || "").toLowerCase();
-                    vb = (b.visibility || "").toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                case "updated":
-                    va = a.update_dt || "";
-                    vb = b.update_dt || "";
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
-                default:
-                    return 0;
-            }
-        });
+        data = list.sort(data, key, asc, (s, k) => k === "updated" ? s.update_dt : s[k]);
 
         resultCount.textContent = pluralize(data.length, "sensor");
 

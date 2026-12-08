@@ -30,6 +30,29 @@ func inTx(ctx context.Context, db *sql.DB, fn func(tx *sql.Tx) error) error {
 	return nil
 }
 
+// queryRows runs query and scans every row with scan. It closes the rows
+// and prefixes query and iteration errors with what; scan errors are
+// returned as the callback wraps them.
+func queryRows[T any](ctx context.Context, q querier, what, query string, scan func(*sql.Rows) (T, error), args ...any) ([]T, error) {
+	rows, err := q.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", what, err)
+	}
+	defer rows.Close()
+	out := []T{}
+	for rows.Next() {
+		v, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", what, err)
+	}
+	return out, nil
+}
+
 // nullFloat returns a pointer to f's value, or nil when it is NULL.
 func nullFloat(f sql.NullFloat64) *float64 {
 	if !f.Valid {

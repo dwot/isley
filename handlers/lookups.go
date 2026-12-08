@@ -18,8 +18,11 @@ import (
 // pathID reads the :id parameter. On a bad id it answers 400 and returns
 // false.
 func pathID(c *gin.Context) (int, bool) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil || id <= 0 {
+	id, ok := pathInt(c, "id", "api_invalid_payload")
+	if !ok {
+		return 0, false
+	}
+	if id <= 0 {
 		apiBadRequest(c, "api_invalid_payload")
 		return 0, false
 	}
