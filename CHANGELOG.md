@@ -24,15 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The plants, strains and sensors lists sort with one shared `list.sort`
-  instead of three hand-written comparators. Rows with a blank value (no
-  zone, no breeder, no harvest weight) now sort last in both directions
-  instead of first when ascending, and names compare digit runs as numbers,
-  so "Plant 2" comes before "Plant 10".
-- Service queries share one row-scanning helper instead of repeating the same
-  query/scan/close loop. No change in behaviour.
-- Request handlers share the body-binding and path-id helpers instead of
-  repeating the same parse-and-400 blocks. No change in behaviour.
+- Internal clean-up with no change in behaviour: service queries share one
+  row-scanning helper (#303), and request handlers share the JSON-binding and
+  path-id helpers instead of repeating the same parse-and-400 blocks (#304).
 
 ### Deprecated
 
@@ -40,10 +34,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The markdown preview on the strain add/edit pages no longer lets a quote or a
-  `javascript:` link target in the description text alter the preview's markup.
+- The plants, strains and sensors lists sort the same way: names compare runs
+  of digits as numbers, so "Plant 2" comes before "Plant 10", and rows with a
+  blank value (no zone, no breeder, no harvest weight) sort last in both
+  directions instead of first when ascending. (#301)
 
 ### Security
+
+- Strain add/edit pages: the live markdown preview no longer lets a link target
+  break out of its `href`. A quote in the target could add attributes such as
+  an `onmouseover` handler, and `javascript:` targets could run script; quotes
+  are now escaped, `javascript:`, `vbscript:` and `data:` targets become `#`,
+  and preview links open with `rel="noopener noreferrer"`. Both pages now share
+  one editor script. The saved description, rendered by the server, was not
+  affected. (#302)
 
 ## [2.8.1] - 2026-12-03
 
