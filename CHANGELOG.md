@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Request handlers share the body-binding and path-id helpers instead of
+  repeating the same parse-and-400 blocks. No change in behaviour.
+
 ### Deprecated
 
 ### Removed
