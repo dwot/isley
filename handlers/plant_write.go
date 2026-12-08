@@ -97,8 +97,7 @@ func AddPlant(c *gin.Context) {
 		ParentID           int             `json:"parent_id"`
 		DecrementSeedCount bool            `json:"decrement_seed_count"`
 	}
-	if err := c.ShouldBindJSON(&in); err != nil {
-		apiBadRequest(c, "api_invalid_input")
+	if !bindJSON(c, &in, "api_invalid_input") {
 		return
 	}
 	svc := ServicesFromContext(c)
@@ -147,8 +146,7 @@ func UpdatePlant(c *gin.Context) {
 		HarvestWeight     float64         `json:"harvest_weight"`
 		HarvestWeightUnit string          `json:"harvest_weight_unit"`
 	}
-	if err := c.ShouldBindJSON(&in); err != nil {
-		apiBadRequest(c, "api_invalid_input")
+	if !bindJSON(c, &in, "api_invalid_input") {
 		return
 	}
 	svc := ServicesFromContext(c)
@@ -219,8 +217,7 @@ func LinkSensorsToPlant(c *gin.Context) {
 		PlantID   string `json:"plant_id"`
 		SensorIDs []int  `json:"sensor_ids"`
 	}
-	if err := c.ShouldBindJSON(&in); err != nil {
-		apiBadRequest(c, "api_invalid_input")
+	if !bindJSON(c, &in, "api_invalid_input") {
 		return
 	}
 	plantID, err := strconv.Atoi(in.PlantID)
@@ -246,8 +243,7 @@ func UpdatePlantStatus(c *gin.Context) {
 		StatusID int    `json:"status_id"`
 		Date     string `json:"date"`
 	}
-	if err := c.ShouldBindJSON(&in); err != nil {
-		apiBadRequest(c, "api_invalid_input")
+	if !bindJSON(c, &in, "api_invalid_input") {
 		return
 	}
 	if in.PlantID == 0 || in.StatusID == 0 {
@@ -279,8 +275,7 @@ func EditStatus(c *gin.Context) {
 		ID   int    `json:"id"`
 		Date string `json:"date"`
 	}
-	if err := c.ShouldBindJSON(&in); err != nil {
-		apiBadRequest(c, "api_invalid_input")
+	if !bindJSON(c, &in, "api_invalid_input") {
 		return
 	}
 	svc := ServicesFromContext(c)

@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so "Plant 2" comes before "Plant 10".
 - Service queries share one row-scanning helper instead of repeating the same
   query/scan/close loop. No change in behaviour.
+- Request handlers share the body-binding and path-id helpers instead of
+  repeating the same parse-and-400 blocks. No change in behaviour.
 
 ### Deprecated
 

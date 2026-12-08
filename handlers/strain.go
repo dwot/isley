@@ -24,8 +24,7 @@ type breederRequest struct {
 
 func AddBreederHandler(c *gin.Context) {
 	var req breederRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		apiBadRequest(c, "api_invalid_payload")
+	if !bindJSON(c, &req, "api_invalid_payload") {
 		return
 	}
 	b, err := ServicesFromContext(c).Breeders.Create(c.Request.Context(), req.Name)
@@ -37,14 +36,12 @@ func AddBreederHandler(c *gin.Context) {
 }
 
 func UpdateBreederHandler(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		apiBadRequest(c, "api_invalid_payload")
+	id, ok := pathInt(c, "id", "api_invalid_payload")
+	if !ok {
 		return
 	}
 	var req breederRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		apiBadRequest(c, "api_invalid_payload")
+	if !bindJSON(c, &req, "api_invalid_payload") {
 		return
 	}
 	if _, err := ServicesFromContext(c).Breeders.Rename(c.Request.Context(), id, req.Name); err != nil {
@@ -57,9 +54,8 @@ func UpdateBreederHandler(c *gin.Context) {
 // DeleteBreederHandler deletes a breeder with its strains and their plants,
 // as the settings page warns.
 func DeleteBreederHandler(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		apiBadRequest(c, "api_invalid_payload")
+	id, ok := pathInt(c, "id", "api_invalid_payload")
+	if !ok {
 		return
 	}
 	if err := ServicesFromContext(c).Breeders.DeleteWithEverything(c.Request.Context(), id); err != nil {
@@ -151,8 +147,7 @@ func (r strainRequest) breeder() (int, string) {
 
 func AddStrainHandler(c *gin.Context) {
 	var req strainRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		apiBadRequest(c, "api_invalid_request_payload")
+	if !bindJSON(c, &req, "api_invalid_request_payload") {
 		return
 	}
 	if !req.check(c) {
@@ -174,9 +169,8 @@ func AddStrainHandler(c *gin.Context) {
 }
 
 func GetStrainHandler(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		apiBadRequest(c, "api_invalid_strain_id")
+	id, ok := pathInt(c, "id", "api_invalid_strain_id")
+	if !ok {
 		return
 	}
 	st, err := ServicesFromContext(c).Strains.Get(c.Request.Context(), id)
@@ -191,14 +185,12 @@ func GetStrainHandler(c *gin.Context) {
 
 // UpdateStrainHandler saves the whole strain form.
 func UpdateStrainHandler(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		apiBadRequest(c, "api_invalid_strain_id")
+	id, ok := pathInt(c, "id", "api_invalid_strain_id")
+	if !ok {
 		return
 	}
 	var req strainRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		apiBadRequest(c, "api_invalid_request_body")
+	if !bindJSON(c, &req, "api_invalid_request_body") {
 		return
 	}
 	if !req.check(c) {
@@ -231,9 +223,8 @@ func UpdateStrainHandler(c *gin.Context) {
 }
 
 func DeleteStrainHandler(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		apiBadRequest(c, "api_invalid_strain_id")
+	id, ok := pathInt(c, "id", "api_invalid_strain_id")
+	if !ok {
 		return
 	}
 	if err := ServicesFromContext(c).Strains.Delete(c.Request.Context(), id); err != nil {
@@ -263,9 +254,8 @@ func strainsBySeedCount(c *gin.Context, inStock bool) {
 
 // PlantsByStrainHandler lists the plants of a strain by name.
 func PlantsByStrainHandler(c *gin.Context) {
-	strainID, err := strconv.Atoi(c.Param("strainID"))
-	if err != nil {
-		apiBadRequest(c, "api_invalid_strain_id")
+	strainID, ok := pathInt(c, "strainID", "api_invalid_strain_id")
+	if !ok {
 		return
 	}
 	plants, _, err := ServicesFromContext(c).Plants.List(c.Request.Context(), service.PlantFilter{StrainID: strainID})
