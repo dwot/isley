@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -87,23 +88,13 @@ func (s *StreamService) query(ctx context.Context, q string, args ...any) ([]Str
 }
 
 func queryStreams(ctx context.Context, db querier, q string, args ...any) ([]Stream, error) {
-	rows, err := db.QueryContext(ctx, q, args...)
-	if err != nil {
-		return nil, fmt.Errorf("list streams: %w", err)
-	}
-	defer rows.Close()
-	out := []Stream{}
-	for rows.Next() {
+	return queryRows(ctx, db, "list streams", q, func(rows *sql.Rows) (Stream, error) {
 		var st Stream
 		if err := rows.Scan(&st.ID, &st.Name, &st.URL, &st.Zone.ID, &st.Zone.Name, &st.Visible); err != nil {
-			return nil, fmt.Errorf("scan stream: %w", err)
+			return Stream{}, fmt.Errorf("scan stream: %w", err)
 		}
-		out = append(out, st)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("list streams: %w", err)
-	}
-	return out, nil
+		return st, nil
+	}, args...)
 }
 
 func (s *StreamService) validate(ctx context.Context, v *Validation, st *Stream) error {

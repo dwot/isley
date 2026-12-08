@@ -120,21 +120,15 @@ func (s *ZoneService) Page(ctx context.Context, afterID, limit int) ([]Zone, boo
 		query += " LIMIT $2"
 		args = append(args, limit+1)
 	}
-	rows, err := s.deps.DB.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, false, fmt.Errorf("list zones: %w", err)
-	}
-	defer rows.Close()
-	var out []Zone
-	for rows.Next() {
+	out, err := queryRows(ctx, s.deps.DB, "list zones", query, func(rows *sql.Rows) (Zone, error) {
 		z, err := s.scanZone(rows)
 		if err != nil {
-			return nil, false, fmt.Errorf("scan zone: %w", err)
+			return Zone{}, fmt.Errorf("scan zone: %w", err)
 		}
-		out = append(out, z)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, false, fmt.Errorf("list zones: %w", err)
+		return z, nil
+	}, args...)
+	if err != nil {
+		return nil, false, err
 	}
 	more := limit > 0 && len(out) > limit
 	if more {
@@ -163,34 +157,31 @@ func (s *ZoneService) Detail(ctx context.Context, id int) (ZoneDetail, error) {
 	}
 	// The latest reading walks the (sensor_id, create_dt) index; see
 	// GetGroupedSensorsWithLatestReading for why it isn't MAX(id).
-	rows, err := s.deps.DB.QueryContext(ctx, `
+	sensors, err := queryRows(ctx, s.deps.DB, fmt.Sprintf("list zone %d sensors", id), `
 		SELECT s.id, s.name, s.source, s.device, s.type, s.unit, s.visibility, sd.value, sd.create_dt
 		FROM sensors s
 		LEFT JOIN sensor_data sd ON sd.id = (
 			SELECT id FROM sensor_data WHERE sensor_id = s.id ORDER BY create_dt DESC LIMIT 1
 		)
 		WHERE s.zone_id = $1
-		ORDER BY s.device, s.type, s.id`, id)
-	if err != nil {
-		return ZoneDetail{}, fmt.Errorf("list zone %d sensors: %w", id, err)
-	}
-	defer rows.Close()
-	d := ZoneDetail{Zone: z, Sensors: []ZoneSensor{}}
-	for rows.Next() {
+		ORDER BY s.device, s.type, s.id`, func(rows *sql.Rows) (ZoneSensor, error) {
 		var (
 			sn    ZoneSensor
 			value sql.NullFloat64
 			at    chrono.Stored
 		)
 		if err := rows.Scan(&sn.ID, &sn.Name, &sn.Source, &sn.Device, &sn.Type, &sn.Unit, &sn.Visibility, &value, &at); err != nil {
-			return ZoneDetail{}, fmt.Errorf("scan zone sensor: %w", err)
+			return ZoneSensor{}, fmt.Errorf("scan zone sensor: %w", err)
 		}
 		if value.Valid && at.Valid {
 			sn.Latest = &Reading{Value: value.Float64, At: s.deps.Zones.FromSystem(at.Time)}
 		}
-		d.Sensors = append(d.Sensors, sn)
+		return sn, nil
+	}, id)
+	if err != nil {
+		return ZoneDetail{}, err
 	}
-	return d, rows.Err()
+	return ZoneDetail{Zone: z, Sensors: sensors}, nil
 }
 
 // ByName returns the oldest zone called name.
@@ -366,35 +357,30 @@ func zoneNotFound(id int) error {
 }
 
 func refreshZones(ctx context.Context, q querier, store *config.Store) error {
-	rows, err := q.QueryContext(ctx,
-		"SELECT id, name, leaf_temp_offset, vpd_temp_sensor_id, vpd_humidity_sensor_id FROM zones ORDER BY id")
+	out, err := queryRows(ctx, q, "list zones",
+		"SELECT id, name, leaf_temp_offset, vpd_temp_sensor_id, vpd_humidity_sensor_id FROM zones ORDER BY id",
+		func(rows *sql.Rows) (types.Zone, error) {
+			var (
+				z               types.Zone
+				offset          sql.NullFloat64
+				tempID, humidID sql.NullInt64
+			)
+			if err := rows.Scan(&z.ID, &z.Name, &offset, &tempID, &humidID); err != nil {
+				return types.Zone{}, fmt.Errorf("scan zone: %w", err)
+			}
+			z.LeafTempOffset = nullFloat(offset)
+			if tempID.Valid {
+				v := uint(tempID.Int64)
+				z.VPDTempSensorID = &v
+			}
+			if humidID.Valid {
+				v := uint(humidID.Int64)
+				z.VPDHumiditySensorID = &v
+			}
+			return z, nil
+		})
 	if err != nil {
-		return fmt.Errorf("list zones: %w", err)
-	}
-	defer rows.Close()
-	var out []types.Zone
-	for rows.Next() {
-		var (
-			z               types.Zone
-			offset          sql.NullFloat64
-			tempID, humidID sql.NullInt64
-		)
-		if err := rows.Scan(&z.ID, &z.Name, &offset, &tempID, &humidID); err != nil {
-			return fmt.Errorf("scan zone: %w", err)
-		}
-		z.LeafTempOffset = nullFloat(offset)
-		if tempID.Valid {
-			v := uint(tempID.Int64)
-			z.VPDTempSensorID = &v
-		}
-		if humidID.Valid {
-			v := uint(humidID.Int64)
-			z.VPDHumiditySensorID = &v
-		}
-		out = append(out, z)
-	}
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("list zones: %w", err)
+		return err
 	}
 	store.SetZones(out)
 	return nil

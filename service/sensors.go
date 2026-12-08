@@ -153,13 +153,7 @@ func (s *SensorService) Get(ctx context.Context, id int) (Sensor, error) {
 }
 
 func (s *SensorService) query(ctx context.Context, q string, args ...any) ([]Sensor, error) {
-	rows, err := s.deps.DB.QueryContext(ctx, q, args...)
-	if err != nil {
-		return nil, fmt.Errorf("list sensors: %w", err)
-	}
-	defer rows.Close()
-	out := []Sensor{}
-	for rows.Next() {
+	return queryRows(ctx, s.deps.DB, "list sensors", q, func(rows *sql.Rows) (Sensor, error) {
 		var (
 			sn       Sensor
 			zoneID   sql.NullInt64
@@ -170,7 +164,7 @@ func (s *SensorService) query(ctx context.Context, q string, args ...any) ([]Sen
 		)
 		if err := rows.Scan(&sn.ID, &sn.Name, &zoneID, &zoneName, &sn.Source, &sn.Device, &sn.Type, &sn.Unit,
 			&sn.Visibility, &created, &value, &at); err != nil {
-			return nil, fmt.Errorf("scan sensor: %w", err)
+			return Sensor{}, fmt.Errorf("scan sensor: %w", err)
 		}
 		if zoneID.Valid && zoneName.Valid {
 			sn.Zone = &Ref{ID: int(zoneID.Int64), Name: zoneName.String}
@@ -181,12 +175,8 @@ func (s *SensorService) query(ctx context.Context, q string, args ...any) ([]Sen
 		if value.Valid && at.Valid {
 			sn.Latest = &Reading{Value: value.Float64, At: s.deps.Zones.FromSystem(at.Time)}
 		}
-		out = append(out, sn)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("list sensors: %w", err)
-	}
-	return out, nil
+		return sn, nil
+	}, args...)
 }
 
 // Update changes a sensor's name, zone, unit or visibility.

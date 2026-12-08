@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   zone, no breeder, no harvest weight) now sort last in both directions
   instead of first when ascending, and names compare digit runs as numbers,
   so "Plant 2" comes before "Plant 10".
+- Service queries share one row-scanning helper instead of repeating the same
+  query/scan/close loop. No change in behaviour.
 
 ### Deprecated
 
