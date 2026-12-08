@@ -24,20 +24,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Internal clean-up with no change in behaviour: service queries share one
-  row-scanning helper (#303), and request handlers share the JSON-binding and
-  path-id helpers instead of repeating the same parse-and-400 blocks (#304).
-
 ### Deprecated
 
 ### Removed
 
 ### Fixed
 
-- The plants, strains and sensors lists sort the same way: names compare runs
-  of digits as numbers, so "Plant 2" comes before "Plant 10", and rows with a
-  blank value (no zone, no breeder, no harvest weight) sort last in both
-  directions instead of first when ascending. (#301)
+### Security
+
+## [2.8.2] - 2026-12-08
+
+A small fix release: the strain editor's live preview no longer lets a crafted
+link run script, and the plant, strain and sensor lists sort names naturally
+with blanks last. No database migrations.
 
 ### Security
 
@@ -48,6 +47,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and preview links open with `rel="noopener noreferrer"`. Both pages now share
   one editor script. The saved description, rendered by the server, was not
   affected. (#302)
+
+### Fixed
+
+- The plants, strains and sensors lists sort the same way: names compare runs
+  of digits as numbers, so "Plant 2" comes before "Plant 10", and rows with a
+  blank value (no zone, no breeder, no harvest weight) sort last in both
+  directions instead of first when ascending. (#301)
+
+### Changed
+
+- Internal clean-up with no change in behaviour: service queries share one
+  row-scanning helper (#303), and request handlers share the JSON-binding and
+  path-id helpers instead of repeating the same parse-and-400 blocks (#304).
 
 ## [2.8.1] - 2026-12-03
 
