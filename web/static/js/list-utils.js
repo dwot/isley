@@ -60,6 +60,13 @@
         if (config.onClear) config.onClear();
     }
 
+    // Case-insensitive, accent-sensitive, digits compared as numbers.
+    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'accent' });
+
+    function isBlank(v) {
+        return v == null || v === '' || (typeof v === 'number' && isNaN(v));
+    }
+
     /**
      * Simple list filter/sort helper
      */
@@ -85,25 +92,33 @@
             });
         },
         
+        /**
+         * A sorted copy of data; the input is left alone.
+         *
+         * getValue(item, key) picks the value to sort on (default item[key]).
+         * Text sorts case-insensitively, with runs of digits compared as
+         * numbers ("Plant 2" before "Plant 10"). Numbers and booleans sort
+         * naturally. A missing value (null, undefined, "" or NaN) always
+         * comes last, whichever way the sort runs, so ascending never opens
+         * on a screenful of blanks. Rows that compare equal keep the order
+         * they came in.
+         */
         sort: function(data, key, asc, getValue) {
-            var sorted = data.slice();
             getValue = getValue || function(item, k) { return item[k]; };
-            sorted.sort(function(a, b) {
+            var dir = asc ? 1 : -1;
+            return data.slice().sort(function(a, b) {
                 var va = getValue(a, key);
                 var vb = getValue(b, key);
-                if (va == null && vb == null) return 0;
-                if (va == null) return asc ? -1 : 1;
-                if (vb == null) return asc ? 1 : -1;
-                if (typeof va === 'string') {
-                    va = va.toLowerCase();
-                    vb = String(vb).toLowerCase();
-                    return asc ? va.localeCompare(vb) : vb.localeCompare(va);
+                var aBlank = isBlank(va);
+                var bBlank = isBlank(vb);
+                if (aBlank || bBlank) return aBlank === bBlank ? 0 : (aBlank ? 1 : -1);
+                if (typeof va === 'string' && typeof vb === 'string') {
+                    return dir * collator.compare(va, vb);
                 }
-                if (va < vb) return asc ? -1 : 1;
-                if (va > vb) return asc ? 1 : -1;
+                if (va < vb) return -dir;
+                if (va > vb) return dir;
                 return 0;
             });
-            return sorted;
         }
     };
 
