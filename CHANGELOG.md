@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Built with Go 1.27.5 (GO-2026-7037, GO-2026-7038) and `golang.org/x/net` 0.64.0
+  (GO-2026-7051, GO-2026-7052).
+
 ## [2.8.2] - 2026-12-08
 
 A small fix release: the strain editor's live preview no longer lets a crafted
