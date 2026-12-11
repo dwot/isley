@@ -1,5 +1,5 @@
 # BUILD PHASE
-FROM golang:1.27.4-alpine3.23 AS builder
+FROM golang:1.27.5-alpine3.25 AS builder
 WORKDIR /build
 
 COPY go.mod go.sum ./
@@ -14,13 +14,13 @@ ARG TARGETARCH
 RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-w -s" -o /app/isley
 
 # IMAGE PHASE
-FROM alpine:3.24
+FROM alpine:3.25
 WORKDIR /app
 
 # Install tzdata for timezone support and su-exec for lightweight privilege
 # drop in the entrypoint. ffmpeg was removed to eliminate CVE exposure;
 # stream frame capture now uses native Go HTTP/MJPEG handling.
-# Versions are pinned transitively via the alpine:3.23 base image.
+# Versions are pinned transitively via the alpine:3.25 base image.
 # Log installed versions for build auditing and reproducibility.
 RUN apk upgrade --no-cache \
     && apk add --no-cache tzdata su-exec \

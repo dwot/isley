@@ -32,6 +32,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [2.8.3] - 2026-12-11
+
+A security rebuild with dependency updates: the image and the `isley-linux`
+binary are built with Go 1.27.5 on Alpine 3.25, with `golang.org/x/net` 0.64.0
+and a newer SQLite driver. No database migrations.
+
+### Security
+
+- Built with Go 1.27.5, which fixes standard-library advisories GO-2026-7037
+  and GO-2026-7038 (2.8.2 was built with Go 1.27.4). `go.mod` now requires
+  Go 1.27.5 to build from source.
+- `golang.org/x/net` 0.64.0 (GO-2026-7051, GO-2026-7052); `golang.org/x/crypto`
+  0.60.0 comes with it.
+- The image is built on Alpine 3.25, both stages (#310).
+
+### Changed
+
+- SQLite driver `modernc.org/sqlite` 1.64.0: on Go 1.27 rows scan without boxing
+  each value, and prepared statements no longer hold a connection's lookaside
+  memory. Same SQLite engine; results unchanged. (#307)
+- `github.com/pb33f/libopenapi` 0.45.2 (#309).
+
 ## [2.8.2] - 2026-12-08
 
 A small fix release: the strain editor's live preview no longer lets a crafted
