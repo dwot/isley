@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- SQLite driver `modernc.org/sqlite` 1.64.0: on Go 1.27 rows scan without boxing
+  each value, and prepared statements no longer hold a connection's lookaside
+  memory. Same SQLite engine; results unchanged. (#307)
+- `github.com/pb33f/libopenapi` 0.45.2 (#309).
+
 ### Deprecated
 
 ### Removed
@@ -34,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Built with Go 1.27.5 (GO-2026-7037, GO-2026-7038) and `golang.org/x/net` 0.64.0
   (GO-2026-7051, GO-2026-7052).
+- Image built on Alpine 3.25, both stages (#310).
 
 ## [2.8.2] - 2026-12-08
 
