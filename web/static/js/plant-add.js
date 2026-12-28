@@ -12,12 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const plantPreview = document.getElementById("plantPreview");
 
     // Initialize autocomplete on strain and zone selects
-    const zoneAC = new IsleyAutocomplete(zoneSelect, {
-        placeholder: "Type to search zones...",
-    });
-    const strainAC = new IsleyAutocomplete(strainSelect, {
-        placeholder: "Type to search strains...",
-    });
+    const zoneAC = new IsleyAutocomplete(zoneSelect);
+    const strainAC = new IsleyAutocomplete(strainSelect);
 
     // Show/Hide New Zone Input
     zoneSelect.addEventListener("change", () => {
@@ -33,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fetch(`/plants/by-strain/${strainSelect.value}`)
                 .then(r => r.json())
                 .then(plants => {
-                    parentPlantSelect.innerHTML = '<option value="0">None</option>';
+                    parentPlantSelect.innerHTML = '<option value="0">' + esc(uiMessages.t('title_none', 'None')) + '</option>';
                     plants.forEach(p => {
                         const opt = document.createElement("option");
                         opt.value = p.id;
@@ -58,12 +54,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Live preview update
     function updatePreview() {
-        const name = document.getElementById("plantName").value || "Untitled Plant";
+        const name = document.getElementById("plantName").value || uiMessages.t('plant_preview_untitled', 'Untitled Plant');
         const zone = zoneSelect.value === "new"
-            ? (document.getElementById("newZoneName").value || "New Zone")
+            ? (document.getElementById("newZoneName").value || uiMessages.t('new_zone', 'New Zone'))
             : (zoneAC.input ? zoneAC.input.value : "—") || "—";
         const strain = strainSelect.value === "new"
-            ? (document.getElementById("newStrainName").value || "New Strain")
+            ? (document.getElementById("newStrainName").value || uiMessages.t('new_strain', 'New Strain'))
             : (strainAC.input ? strainAC.input.value : "—") || "—";
 
         plantPreview.innerHTML = `
@@ -71,16 +67,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 <h4 class="text-primary mb-2">${esc(name)}</h4>
                 <ul class="list-unstyled strain-info-list">
                     <li>
-                        <span class="strain-info-label"><i class="fa-solid fa-cannabis me-2"></i>Strain</span>
+                        <span class="strain-info-label"><i class="fa-solid fa-cannabis me-2"></i>${esc(uiMessages.t('title_strain', 'Strain'))}</span>
                         <span class="strain-info-value">${esc(strain)}</span>
                     </li>
                     <li>
-                        <span class="strain-info-label"><i class="fa-solid fa-location-dot me-2"></i>Zone</span>
+                        <span class="strain-info-label"><i class="fa-solid fa-location-dot me-2"></i>${esc(uiMessages.t('title_zone', 'Zone'))}</span>
                         <span class="strain-info-value">${esc(zone)}</span>
                     </li>
                     <li>
-                        <span class="strain-info-label"><i class="fa-solid fa-clone me-2"></i>Clone</span>
-                        <span class="strain-info-value">${isClone.checked ? "Yes" : "No"}</span>
+                        <span class="strain-info-label"><i class="fa-solid fa-clone me-2"></i>${esc(uiMessages.t('plant_preview_clone', 'Clone'))}</span>
+                        <span class="strain-info-value">${esc(isClone.checked ? uiMessages.t('yes', 'Yes') : uiMessages.t('no', 'No'))}</span>
                     </li>
                 </ul>
             </div>

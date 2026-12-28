@@ -72,7 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const nameInput = document.createElement("input");
         nameInput.type = "text";
         nameInput.className = "form-control form-control-sm lineage-parent-name";
-        nameInput.placeholder = "Parent strain name...";
+        nameInput.placeholder = document.getElementById("lineageEditor").dataset.parentPlaceholder;
         nameInput.value = name || "";
         nameInput.autocomplete = "off";
 
@@ -176,11 +176,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (strainId) {
             badge.innerHTML = '<i class="fa-solid fa-link fa-xs"></i>';
             badge.className = "lineage-match-badge lineage-matched";
-            badge.title = "Linked to existing strain";
+            badge.title = document.getElementById("lineageEditor").dataset.linked;
         } else {
             badge.innerHTML = '<i class="fa-solid fa-link-slash fa-xs"></i>';
             badge.className = "lineage-match-badge lineage-unmatched";
-            badge.title = "Not linked — will appear as a red link";
+            badge.title = document.getElementById("lineageEditor").dataset.notLinked;
         }
     }
 });
