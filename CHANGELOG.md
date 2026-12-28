@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The language button shows the active language. It could show EN, or the language last picked in that browser, while the page was in another one.
+
 ### Security
 
 ## [2.8.3] - 2026-12-11
