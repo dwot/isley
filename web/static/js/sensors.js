@@ -279,7 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
             new_zone: zoneSelect.value === "new" ? newZoneName : null,
         };
         if (!currentScanEndpoint) {
-            uiMessages.showToast('No scan endpoint defined.', 'warning');
+            uiMessages.showToast(uiMessages.t("no_scan_endpoint"), 'warning');
             return;
         }
         fetch(currentScanEndpoint, {
@@ -335,7 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const contentEl = document.getElementById('dumpACIContent');
         const redactCheckbox = document.getElementById('dumpACIRedact');
         const redact = redactCheckbox && redactCheckbox.checked ? 'true' : 'false';
-        statusEl.innerHTML = 'Fetching...';
+        statusEl.textContent = uiMessages.t('aci_dump_fetching', 'Fetching...');
         contentEl.textContent = '';
         try {
             const resp = await fetch('/sensors/dumpACI?redact=' + redact, { method: 'GET' });
@@ -348,7 +348,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 modal.show();
             }
         } catch (err) {
-            statusEl.innerHTML = '<div class="text-danger">Error fetching AC Infinity JSON</div>';
+            statusEl.innerHTML = `<div class="text-danger">${esc(uiMessages.t('aci_dump_failed', 'Error fetching AC Infinity JSON'))}</div>`;
             console.error(err);
         }
     };
@@ -373,7 +373,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const statusEl = document.getElementById('dumpACIStatus');
         const text = contentEl.textContent || '';
         if (!text) {
-            statusEl.innerHTML = '<div class="text-muted">Nothing to copy</div>';
+            statusEl.innerHTML = `<div class="text-muted">${esc(uiMessages.t('aci_dump_nothing', 'Nothing to copy'))}</div>`;
             setTimeout(() => statusEl.innerHTML = '', 1500);
             return;
         }
@@ -388,11 +388,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.execCommand('copy');
                 textarea.remove();
             }
-            statusEl.innerHTML = '<div class="text-success">Copied to clipboard</div>';
+            statusEl.innerHTML = `<div class="text-success">${esc(uiMessages.t('copied_to_clipboard', 'Copied to clipboard'))}</div>`;
             setTimeout(() => statusEl.innerHTML = '', 1500);
         } catch (err) {
             console.error('Copy failed', err);
-            statusEl.innerHTML = '<div class="text-danger">Failed to copy</div>';
+            statusEl.innerHTML = `<div class="text-danger">${esc(uiMessages.t('aci_dump_copy_failed', 'Failed to copy'))}</div>`;
             setTimeout(() => statusEl.innerHTML = '', 2000);
         }
     });

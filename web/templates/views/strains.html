@@ -29,11 +29,11 @@
             </button>
 
             <!-- Layout toggle -->
-            <div class="btn-group" role="group" aria-label="Layout toggle">
-                <button class="btn btn-sm layout-toggle active" data-layout="cards" title="Card view">
+            <div class="btn-group" role="group" aria-label="{{ .lcl.layout_toggle }}">
+                <button class="btn btn-sm layout-toggle active" data-layout="cards" title="{{ .lcl.layout_cards }}">
                     <i class="fa-solid fa-grip"></i>
                 </button>
-                <button class="btn btn-sm layout-toggle" data-layout="table" title="Table view">
+                <button class="btn btn-sm layout-toggle" data-layout="table" title="{{ .lcl.layout_table }}">
                     <i class="fa-solid fa-table-list"></i>
                 </button>
             </div>
@@ -44,7 +44,7 @@
                 <i class="fa-solid fa-cloud-arrow-down me-1"></i> {{ .lcl.cannadb_import_button }}
             </button>
             {{ end }}
-            <a href="/strain/new" class="btn btn-sm btn-success" title="Add new strain">
+            <a href="/strain/new" class="btn btn-sm btn-success" title="{{ .lcl.add_new_strain }}">
                 <i class="fa-solid fa-plus me-1"></i> {{ .lcl.add_new_strain }}
             </a>
             {{ end }}
@@ -111,11 +111,11 @@
                 <tr>
                     <th class="st-th-name st-sortable" data-sort="name">{{ .lcl.title_strain }} <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
                     <th class="st-th-breeder st-sortable" data-sort="breeder">{{ .lcl.breeder }} <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
-                    <th class="st-th-lineage">Lineage</th>
-                    <th class="st-th-type">Type</th>
-                    <th class="st-th-feminized st-sortable" data-sort="feminized">Fem/Reg <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
+                    <th class="st-th-lineage">{{ .lcl.lineage_title }}</th>
+                    <th class="st-th-type">{{ .lcl.title_type }}</th>
+                    <th class="st-th-feminized st-sortable" data-sort="feminized">{{ .lcl.badge_fem }}/{{ .lcl.badge_reg }} <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
                     <th class="st-th-ratio st-sortable" data-sort="indica">Indica/Sativa <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
-                    <th class="st-th-seeds st-sortable" data-sort="seeds">Seeds <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
+                    <th class="st-th-seeds st-sortable" data-sort="seeds">{{ .lcl.strain_seeds }} <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
                 </tr>
             </thead>
             <tbody id="strainsTableBody">
@@ -126,7 +126,7 @@
     <!-- Empty state -->
     <div id="emptyState" class="strains-empty" style="display:none;">
         <i class="fa-solid fa-cannabis fa-3x text-muted mb-3"></i>
-        <p class="text-muted">No strains match your filters.</p>
+        <p class="text-muted">{{ .lcl.no_strains_match }}</p>
     </div>
 </div>
 
@@ -141,7 +141,7 @@
                 <h5 class="modal-title" id="cannadbImportModalLabel">
                     <i class="fa-solid fa-cloud-arrow-down me-2"></i>{{ .lcl.cannadb_import_title }}
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ .lcl.title_close }}"></button>
             </div>
             <div class="modal-body">
                 <form id="cannadbSearchForm" class="d-flex gap-2 mb-3">

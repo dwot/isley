@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - German translation: addresses the reader as "du" throughout, and uses the words German growers use (Keimung, Wachstum, Auto, Photo, Blütezeit, Testbericht).
 - The plant and strain forms are fully translated, including the search fields, the live preview and the lineage editor.
+- Page titles, the plant and strain lists, the strain page, the calendar, sensor graphs and the VPD settings are translated instead of always English.
 
 ### Deprecated
 

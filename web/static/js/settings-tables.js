@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function populateVpdSensorSelect(selectEl, zoneId, selectedId) {
         const sensors = window._vpdSensors || [];
-        selectEl.innerHTML = '<option value="">— none —</option>';
+        selectEl.innerHTML = '<option value="">' + esc(uiMessages.t('vpd_no_sensor', '— none —')) + '</option>';
         sensors.forEach(function(s) {
             if (s.source === 'derived') return; // skip derived sensors as VPD inputs
             if (s.zone_id === zoneId) {

@@ -9,7 +9,7 @@
             </div>
             <div class="modal-body">
                 <div class="text-center">
-                    <img id="modalImage" src="" class="img-fluid" alt="Full-size image">
+                    <img id="modalImage" src="" class="img-fluid" alt="{{ .lcl.full_size_image }}">
                 </div>
                 <div class="d-none">
                     <img id="originalImageSrc" id="originalImageSrc">
@@ -50,7 +50,7 @@
                             <select id="text2Dropdown" class="form-select">
 
                             </select>
-                            <input type="text" id="text2" class="form-control mt-2" placeholder="Custom text" disabled>
+                            <input type="text" id="text2" class="form-control mt-2" placeholder="{{ .lcl.custom_text }}" disabled>
                             <label for="text2Corner" class="mt-2">{{ .lcl.title_placement }}</label>
                             <select id="text2Corner" class="form-select">
                                 <option value="top-left">{{ .lcl.top_left }}</option>

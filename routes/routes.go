@@ -16,7 +16,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 	r.GET("/", func(c *gin.Context) {
 		layout, _ := handlers.DashboardLayoutJSON(c)
 		store := handlers.ConfigStoreFromContext(c)
-		page(c, version, "views/index.html", "Dashboard", gin.H{
+		page(c, version, "views/index.html", "title_dashboard", gin.H{
 			"pollInterval":    store.PollingInterval(),
 			"dashboardLayout": layout,
 			"dashboardZones":  handlers.DashboardZonesJSON(store.Zones()),
@@ -33,7 +33,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 
 	r.GET("/plants", func(c *gin.Context) {
 		store := handlers.ConfigStoreFromContext(c)
-		page(c, version, "views/plants.html", "Plants", gin.H{
+		page(c, version, "views/plants.html", "title_plants", gin.H{
 			"zones": store.Zones(), "strains": store.Strains(), "statuses": store.Statuses(),
 			"measurements": store.Metrics(), "breeders": store.Breeders(),
 		})
@@ -41,7 +41,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 
 	r.GET("/activities", func(c *gin.Context) {
 		store := handlers.ConfigStoreFromContext(c)
-		page(c, version, "views/activities.html", "Activity Log", gin.H{
+		page(c, version, "views/activities.html", "activity_log_title", gin.H{
 			"zones": store.Zones(), "strains": store.Strains(), "breeders": store.Breeders(),
 			"activityTypes": store.Activities(),
 			"logPlants":     handlers.ActivityLogPlants(c.Request.Context(), handlers.ServicesFromContext(c)),
@@ -52,14 +52,14 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 
 	r.GET("/strains", func(c *gin.Context) {
 		store := handlers.ConfigStoreFromContext(c)
-		page(c, version, "views/strains.html", "Strains", gin.H{
+		page(c, version, "views/strains.html", "title_strains", gin.H{
 			"strains": store.Strains(), "breeders": store.Breeders(),
 			"cannadbEnabled": store.CannadbEnabled() == 1,
 		})
 	})
 
 	r.GET("/graph/:id", func(c *gin.Context) {
-		page(c, version, "views/graph.html", "Sensor Graphs", gin.H{"SensorID": c.Param("id")})
+		page(c, version, "views/graph.html", "title_sensor_graphs", gin.H{"SensorID": c.Param("id")})
 	})
 
 	r.GET("/plant/new", func(c *gin.Context) {
@@ -67,7 +67,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 			return
 		}
 		store := handlers.ConfigStoreFromContext(c)
-		page(c, version, "views/plant-add.html", "Add Plant", gin.H{
+		page(c, version, "views/plant-add.html", "add_plant", gin.H{
 			"zones": store.Zones(), "strains": store.Strains(), "statuses": store.Statuses(),
 			"breeders": store.Breeders(),
 		})
@@ -85,7 +85,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 		// entry gets deleted from the status-history modal) does not orphan
 		// reports it already has — see handlers.SmokeEligibility.
 		smokeHarvested, smokeHasReports := handlers.SmokeEligibility(c.Request.Context(), svc, int(plant.ID))
-		page(c, version, "views/plant.html", "Plant Details", gin.H{
+		page(c, version, "views/plant.html", "plant_details", gin.H{
 			"plant": plant, "zones": store.Zones(), "strains": store.Strains(), "statuses": store.Statuses(),
 			"breeders": store.Breeders(), "measurements": store.Metrics(),
 			"sensors":     handlers.GetSensors(c.Request.Context(), svc),
@@ -102,14 +102,14 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 		if !requireLogin(c) {
 			return
 		}
-		page(c, version, "views/strain-add.html", "Add Strain", gin.H{
+		page(c, version, "views/strain-add.html", "add_strain", gin.H{
 			"prefillName": c.Query("name"), "breeders": handlers.ConfigStoreFromContext(c).Breeders(),
 		})
 	})
 
 	r.GET("/strain/:id", func(c *gin.Context) {
 		strain := handlers.GetStrain(c.Request.Context(), handlers.ServicesFromContext(c), c.Param("id"))
-		page(c, version, "views/strain.html", "Strain Details", gin.H{
+		page(c, version, "views/strain.html", "strain_details", gin.H{
 			"strain": strain, "cannadbURL": cannadb.WebURL(strain.CannadbURI),
 			"breeders": handlers.ConfigStoreFromContext(c).Breeders(),
 		})
@@ -266,7 +266,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 	r.GET("/plant/:id/edit", func(c *gin.Context) {
 		store := handlers.ConfigStoreFromContext(c)
 		svc := handlers.ServicesFromContext(c)
-		page(c, version, "views/plant-edit.html", "Edit Plant", gin.H{
+		page(c, version, "views/plant-edit.html", "edit_plant", gin.H{
 			"plant": handlers.GetPlant(c.Request.Context(), svc, c.Param("id")),
 			"zones": store.Zones(), "strains": store.Strains(), "statuses": store.Statuses(),
 			"breeders": store.Breeders(), "measurements": store.Metrics(),
@@ -275,7 +275,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 	})
 
 	r.GET("/strain/:id/edit", func(c *gin.Context) {
-		page(c, version, "views/strain-edit.html", "Edit Strain", gin.H{
+		page(c, version, "views/strain-edit.html", "edit_strain", gin.H{
 			"strain":   handlers.GetStrain(c.Request.Context(), handlers.ServicesFromContext(c), c.Param("id")),
 			"breeders": handlers.ConfigStoreFromContext(c).Breeders(),
 		})
@@ -283,7 +283,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 
 	// What a theme package may set, shown as the theme on screen has it.
 	r.GET("/settings/themes/reference", func(c *gin.Context) {
-		page(c, version, "views/theme-reference.html", "Theme tokens", gin.H{
+		page(c, version, "views/theme-reference.html", "theme_ref_title", gin.H{
 			"groups": theme.Reference(), "pairs": theme.ContrastPairs, "minContrast": theme.MinContrast,
 		})
 	})
@@ -296,7 +296,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 			c.Redirect(http.StatusFound, "/settings#logo-content")
 			return
 		}
-		page(c, version, "views/theme-editor.html", "Theme editor", gin.H{
+		page(c, version, "views/theme-editor.html", "theme_editor_title", gin.H{
 			"manifest": manifest, "from": from, "isNew": isNew,
 			"groups": theme.Reference(), "minContrast": theme.MinContrast,
 		})
@@ -305,7 +305,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 	r.GET("/settings", func(c *gin.Context) {
 		store := handlers.ConfigStoreFromContext(c)
 		svc := handlers.ServicesFromContext(c)
-		page(c, version, "views/settings.html", "Settings", gin.H{
+		page(c, version, "views/settings.html", "title_settings", gin.H{
 			"settings": handlers.GetSettings(handlers.DBFromContext(c)),
 			"zones":    store.Zones(), "statuses": store.Statuses(), "metrics": store.Metrics(),
 			"breeders": store.Breeders(), "smokeCriteria": store.SmokeCriteria(),
@@ -325,7 +325,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 	r.DELETE("/settings/api-keys/:id", handlers.RevokeAPIKeyHandler)
 
 	r.GET("/sensors", func(c *gin.Context) {
-		page(c, version, "views/sensors.html", "Sensors", gin.H{
+		page(c, version, "views/sensors.html", "title_sensors", gin.H{
 			"settings": handlers.GetSettings(handlers.DBFromContext(c)),
 			"sensors":  handlers.GetSensors(c.Request.Context(), handlers.ServicesFromContext(c)),
 			"zones":    handlers.ConfigStoreFromContext(c).Zones(),

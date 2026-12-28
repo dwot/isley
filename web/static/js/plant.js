@@ -305,7 +305,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const toggle = document.createElement("span");
                 toggle.className = "pm-toggle";
                 toggle.innerHTML = `<i class="fa-solid fa-chevron-down fa-xs"></i> ${entries.length}`;
-                toggle.title = `${entries.length} entries`;
+                toggle.title = uiMessages.t('calendar_entries', '{n} entries').replace('{n}', entries.length);
                 summary.appendChild(toggle);
 
                 summary.style.cursor = "pointer";
