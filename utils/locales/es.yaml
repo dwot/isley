@@ -1136,3 +1136,6 @@ watering_detection_plant_off: "La detección de riego está desactivada para est
 watering_preview_loading: "Revisando los últimos 30 días…"
 watering_preview_none: "En los últimos 30 días esto no habría sugerido nada."
 watering_preview: "En los últimos 30 días: {suggestions} sugerencias ({rises} riegos en {plants} plantas), {logged} ya registrados."
+breeder_name: "Nombre del criador"
+edit_stream: "Editar transmisión"
+title_password: "Contraseña"

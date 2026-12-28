@@ -1136,3 +1136,6 @@ watering_detection_plant_off: "La détection d'arrosage est désactivée pour ce
 watering_preview_loading: "Vérification des 30 derniers jours…"
 watering_preview_none: "Sur les 30 derniers jours, rien n'aurait été suggéré."
 watering_preview: "Sur les 30 derniers jours : {suggestions} suggestions ({rises} arrosages sur {plants} plantes), dont {logged} déjà notés."
+breeder_name: "Nom de l’éleveur"
+edit_stream: "Modifier le flux"
+title_password: "Mot de passe"

@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The language button shows the active language. It could show EN, or the language last picked in that browser, while the page was in another one.
+- Settings: the AC Infinity password, breeder name and edit stream labels were empty in every language.
 
 ### Security
 
