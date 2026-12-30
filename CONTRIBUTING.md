@@ -4,7 +4,7 @@ Thanks for your interest in contributing! This guide covers everything you need 
 
 ## Prerequisites
 
-- **Go 1.25.0** — install from [golang.org](https://golang.org/dl/) or use a version manager like `goenv`.
+- **Go**, at least the version on the `go` line of [`go.mod`](go.mod) — install from [golang.org](https://golang.org/dl/) or use a version manager like `goenv`.
 - **Docker & docker-compose** — needed to run integration tests and for the containerized workflow.
 - **FFmpeg** — required at runtime for webcam snapshot capture (optional for most development work).
 - **PostgreSQL 16** (optional) — only needed if you're testing against PostgreSQL locally. SQLite works out of the box with no extra dependencies.

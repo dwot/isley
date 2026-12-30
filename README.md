@@ -7,7 +7,7 @@
 *Track, trend, and elevate your grow — all in one place.*
 
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/dwot/isley)
-[![Go](https://img.shields.io/badge/Go-1.25.0-00ADD8?logo=go&logoColor=white)](https://golang.org)
+[![Go](https://img.shields.io/github/go-mod/go-version/dwot/isley?label=Go&logo=go&logoColor=white&color=00ADD8)](go.mod)
 [![License](https://img.shields.io/github/license/dwot/isley)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/dwot/isley)](https://github.com/dwot/isley/issues)
 
