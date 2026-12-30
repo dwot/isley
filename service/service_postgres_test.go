@@ -80,6 +80,11 @@ func TestPostgresZoneVPD(t *testing.T) {
 	checkZoneVPD(t, db, clockServices(t, db, service.Postgres, ingestNow))
 }
 
+func TestPostgresSensorIngest_ZoneVPDDarkOffset(t *testing.T) {
+	t.Parallel()
+	checkZoneVPDDarkOffset(t, testutil.NewTestPostgresDB(t), service.Postgres)
+}
+
 func TestPostgresStreams(t *testing.T) {
 	t.Parallel()
 	db := testutil.NewTestPostgresDB(t)

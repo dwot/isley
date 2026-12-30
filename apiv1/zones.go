@@ -13,6 +13,9 @@ type zoneJSON struct {
 	ID                  int       `json:"id"`
 	Name                string    `json:"name"`
 	LeafTempOffsetF     *float64  `json:"leaf_temp_offset_f"`
+	LeafTempOffsetDarkF *float64  `json:"leaf_temp_offset_dark_f"`
+	LightsOn            *string   `json:"lights_on"`
+	LightsOff           *string   `json:"lights_off"`
 	VPDTempSensorID     *int      `json:"vpd_temp_sensor_id"`
 	VPDHumiditySensorID *int      `json:"vpd_humidity_sensor_id"`
 	CreatedAt           time.Time `json:"created_at"`
@@ -43,6 +46,7 @@ type readingJSON struct {
 func toZoneJSON(z service.Zone) zoneJSON {
 	return zoneJSON{
 		ID: z.ID, Name: z.Name, LeafTempOffsetF: z.LeafTempOffsetF,
+		LeafTempOffsetDarkF: z.LeafTempOffsetDarkF, LightsOn: z.LightsOn, LightsOff: z.LightsOff,
 		VPDTempSensorID: z.VPDTempSensorID, VPDHumiditySensorID: z.VPDHumiditySensorID,
 		CreatedAt: apiTime(z.CreatedAt), UpdatedAt: apiTime(z.UpdatedAt),
 	}
@@ -110,6 +114,9 @@ func (a *api) writeZoneDetail(c *gin.Context, status int, d service.ZoneDetail) 
 type zoneCreateJSON struct {
 	Name                string   `json:"name"`
 	LeafTempOffsetF     *float64 `json:"leaf_temp_offset_f"`
+	LeafTempOffsetDarkF *float64 `json:"leaf_temp_offset_dark_f"`
+	LightsOn            *string  `json:"lights_on"`
+	LightsOff           *string  `json:"lights_off"`
 	VPDTempSensorID     *int     `json:"vpd_temp_sensor_id"`
 	VPDHumiditySensorID *int     `json:"vpd_humidity_sensor_id"`
 }
@@ -122,6 +129,7 @@ func (a *api) createZone(c *gin.Context) {
 	ctx := c.Request.Context()
 	z, err := a.svc.Zones.Create(ctx, service.ZoneInput{
 		Name: req.Name, LeafTempOffsetF: req.LeafTempOffsetF,
+		LeafTempOffsetDarkF: req.LeafTempOffsetDarkF, LightsOn: req.LightsOn, LightsOff: req.LightsOff,
 		VPDTempSensorID: req.VPDTempSensorID, VPDHumiditySensorID: req.VPDHumiditySensorID,
 	})
 	if err != nil {
@@ -140,6 +148,9 @@ func (a *api) createZone(c *gin.Context) {
 type zonePatchJSON struct {
 	Name                optional[string]  `json:"name"`
 	LeafTempOffsetF     optional[float64] `json:"leaf_temp_offset_f"`
+	LeafTempOffsetDarkF optional[float64] `json:"leaf_temp_offset_dark_f"`
+	LightsOn            optional[string]  `json:"lights_on"`
+	LightsOff           optional[string]  `json:"lights_off"`
 	VPDTempSensorID     optional[int]     `json:"vpd_temp_sensor_id"`
 	VPDHumiditySensorID optional[int]     `json:"vpd_humidity_sensor_id"`
 }
@@ -157,6 +168,9 @@ func (a *api) updateZone(c *gin.Context) {
 	if _, err := a.svc.Zones.Update(ctx, id, service.ZoneUpdate{
 		Name:                req.Name.patch(),
 		LeafTempOffsetF:     req.LeafTempOffsetF.patch(),
+		LeafTempOffsetDarkF: req.LeafTempOffsetDarkF.patch(),
+		LightsOn:            req.LightsOn.patch(),
+		LightsOff:           req.LightsOff.patch(),
 		VPDTempSensorID:     req.VPDTempSensorID.patch(),
 		VPDHumiditySensorID: req.VPDHumiditySensorID.patch(),
 	}); err != nil {

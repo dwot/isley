@@ -257,6 +257,9 @@ type Zone struct {
 	ID                  uint     `json:"id"`
 	Name                string   `json:"name"`
 	LeafTempOffset      *float64 `json:"leaf_temp_offset"`
+	LeafTempOffsetDark  *float64 `json:"leaf_temp_offset_dark"`
+	LightsOn            *string  `json:"lights_on"`
+	LightsOff           *string  `json:"lights_off"`
 	VPDTempSensorID     *uint    `json:"vpd_temp_sensor_id"`
 	VPDHumiditySensorID *uint    `json:"vpd_humidity_sensor_id"`
 }

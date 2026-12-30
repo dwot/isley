@@ -24,6 +24,7 @@ package handlers_test
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"image"
 	"image/png"
@@ -352,6 +353,43 @@ func TestSettingsHTTP_UpdateZone_HappyPath(t *testing.T) {
 	var name string
 	require.NoError(t, db.QueryRow(`SELECT name FROM zones WHERE id = $1`, zoneID).Scan(&name))
 	assert.Equal(t, "New", name)
+}
+
+// The settings form sends every field, and null clears one.
+func TestSettingsHTTP_UpdateZone_Lights(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+
+	const apiKey = "updzone-lights-key"
+	testutil.SeedAPIKey(t, db, apiKey)
+	zoneID := testutil.SeedZone(t, db, "Tent")
+
+	c := server.NewClient(t)
+	put := func(body map[string]any) int {
+		body["zone_name"] = "Tent"
+		resp, err := c.Do(testutil.APIReq(t, http.MethodPut, c.BaseURL+"/zones/"+strconv.Itoa(zoneID), apiKey, testutil.JSONBody(t, body), "application/json"))
+		require.NoError(t, err)
+		defer testutil.DrainAndClose(resp)
+		return resp.StatusCode
+	}
+	stored := func() (on, off sql.NullString, dark sql.NullFloat64) {
+		require.NoError(t, db.QueryRow(`SELECT lights_on, lights_off, leaf_temp_offset_dark FROM zones WHERE id = $1`, zoneID).Scan(&on, &off, &dark))
+		return on, off, dark
+	}
+
+	require.Equal(t, http.StatusOK, put(map[string]any{"lights_on": "18:00", "lights_off": "12:00", "leaf_temp_offset_dark": 0}))
+	on, off, dark := stored()
+	assert.Equal(t, "18:00", on.String)
+	assert.Equal(t, "12:00", off.String)
+	assert.True(t, dark.Valid, "0 is an offset, not unset")
+
+	assert.Equal(t, http.StatusBadRequest, put(map[string]any{"lights_on": "18:00", "lights_off": nil}))
+
+	require.Equal(t, http.StatusOK, put(map[string]any{"lights_on": nil, "lights_off": nil, "leaf_temp_offset_dark": nil}))
+	on, off, dark = stored()
+	assert.False(t, on.Valid || off.Valid || dark.Valid)
 }
 
 func TestSettingsHTTP_UpdateZone_RejectsBlankName(t *testing.T) {

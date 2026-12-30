@@ -28,6 +28,9 @@ type zoneBody struct {
 	ID                  int      `json:"id"`
 	Name                string   `json:"name"`
 	LeafTempOffsetF     *float64 `json:"leaf_temp_offset_f"`
+	LeafTempOffsetDarkF *float64 `json:"leaf_temp_offset_dark_f"`
+	LightsOn            *string  `json:"lights_on"`
+	LightsOff           *string  `json:"lights_off"`
 	VPDTempSensorID     *int     `json:"vpd_temp_sensor_id"`
 	VPDHumiditySensorID *int     `json:"vpd_humidity_sensor_id"`
 	Sensors             []struct {
@@ -211,6 +214,12 @@ func checkZonesWrite(t *testing.T, f fixture) {
 		{`{"name":"x","colour":"green"}`, "body"},
 		{`{"name":"x","vpd_temp_sensor_id":9999}`, "vpd_temp_sensor_id"},
 		{`{"name":12}`, "body"},
+		{`{"name":"x","lights_on":"18:00"}`, "lights_off"},
+		{`{"name":"x","lights_off":"18:00"}`, "lights_on"},
+		{`{"name":"x","lights_on":"6 pm","lights_off":"12:00"}`, "lights_on"},
+		{`{"name":"x","lights_on":"18:00","lights_off":""}`, "lights_off"},
+		{`{"name":"x","lights_on":"18:00","lights_off":"18:00"}`, "lights_off"},
+		{`{"name":"x","leaf_temp_offset_dark_f":0}`, "leaf_temp_offset_dark_f"},
 		{`not json`, "body"},
 	} {
 		resp = f.cc.do(http.MethodPost, "/zones", h, []byte(tc.body))
@@ -231,6 +240,24 @@ func checkZonesWrite(t *testing.T, f fixture) {
 	require.Len(t, z.Sensors, 1)
 	assert.Equal(t, "derived", z.Sensors[0].Source)
 	assert.Equal(t, "VPD", z.Sensors[0].Type)
+
+	// A light schedule and an offset of 0 for the dark.
+	resp = f.cc.do(http.MethodPatch, "/zones/"+id, h, []byte(`{"lights_on":"18:00","lights_off":"12:00","leaf_temp_offset_dark_f":0}`))
+	require.Equal(t, http.StatusOK, resp.StatusCode, "%s", resp.Body)
+	z = decode[zoneBody](t, resp.Body)
+	require.NotNil(t, z.LightsOn)
+	require.NotNil(t, z.LightsOff)
+	require.NotNil(t, z.LeafTempOffsetDarkF, "0 is an offset, not unset")
+	assert.Equal(t, "18:00", *z.LightsOn)
+	assert.Equal(t, "12:00", *z.LightsOff)
+	assert.Zero(t, *z.LeafTempOffsetDarkF)
+	assert.Equal(t, 3.6, *z.LeafTempOffsetF)
+	// The dark offset can't be left without a schedule.
+	resp = f.cc.do(http.MethodPatch, "/zones/"+id, h, []byte(`{"lights_on":null,"lights_off":null}`))
+	require.Equal(t, http.StatusBadRequest, resp.StatusCode, "%s", resp.Body)
+	resp = f.cc.do(http.MethodPatch, "/zones/"+id, h, []byte(`{"lights_on":null,"lights_off":null,"leaf_temp_offset_dark_f":null}`))
+	require.Equal(t, http.StatusOK, resp.StatusCode, "%s", resp.Body)
+	assert.Nil(t, decode[zoneBody](t, resp.Body).LightsOn)
 
 	// Renaming leaves the offset; null clears it.
 	resp = f.cc.do(http.MethodPatch, "/zones/"+id, h, []byte(`{"name":"Tent A"}`))

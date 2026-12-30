@@ -2914,7 +2914,7 @@ components:
 
     ZoneFields:
       type: object
-      required: [id, name, leaf_temp_offset_f, vpd_temp_sensor_id, vpd_humidity_sensor_id, created_at, updated_at]
+      required: [id, name, leaf_temp_offset_f, leaf_temp_offset_dark_f, lights_on, lights_off, vpd_temp_sensor_id, vpd_humidity_sensor_id, created_at, updated_at]
       properties:
         id:
           type: integer
@@ -2924,9 +2924,28 @@ components:
         leaf_temp_offset_f:
           type: [number, "null"]
           description: |
-            How much cooler the leaves are than the air, in °F (a
-            temperature difference). Set means VPD is on for the zone and
-            a derived `VPD` sensor reports it.
+            Leaf minus air temperature, in °F (a temperature difference;
+            negative when the leaves are cooler). Set means VPD is on for
+            the zone and a derived `VPD` sensor reports it.
+        leaf_temp_offset_dark_f:
+          type: [number, "null"]
+          description: |
+            Used instead of `leaf_temp_offset_f` while the lights are off.
+            Null means that offset applies around the clock. Needs
+            `lights_on` and `lights_off`. A change applies to new VPD
+            readings; recorded ones stay as they are.
+        lights_on:
+          type: [string, "null"]
+          description: |
+            When the lights go on each day, as `HH:MM` (24-hour) in the
+            instance time zone. Set together with `lights_off`. A
+            `lights_off` earlier than `lights_on` is a light period that
+            runs past midnight.
+          examples: ["18:00"]
+        lights_off:
+          type: [string, "null"]
+          description: When the lights go off each day; see `lights_on`.
+          examples: ["12:00"]
         vpd_temp_sensor_id:
           type: [integer, "null"]
           description: Air temperature sensor VPD uses; null picks one in the zone.
@@ -3176,6 +3195,14 @@ components:
           maxLength: 255
         leaf_temp_offset_f:
           type: [number, "null"]
+        leaf_temp_offset_dark_f:
+          type: [number, "null"]
+        lights_on:
+          type: [string, "null"]
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        lights_off:
+          type: [string, "null"]
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
         vpd_temp_sensor_id:
           type: [integer, "null"]
         vpd_humidity_sensor_id:
@@ -3191,6 +3218,14 @@ components:
           maxLength: 255
         leaf_temp_offset_f:
           type: [number, "null"]
+        leaf_temp_offset_dark_f:
+          type: [number, "null"]
+        lights_on:
+          type: [string, "null"]
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        lights_off:
+          type: [string, "null"]
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
         vpd_temp_sensor_id:
           type: [integer, "null"]
         vpd_humidity_sensor_id:

@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Strains page sorts by cycle time, shortest or longest first, from the sort menu or the new table column, and the cards show it. Strains without a cycle time come last. The number is seed to harvest for autoflowers and flowering time for photoperiods, so filter by type to compare like with like. (#213)
 - Settings has the number of days after which a plant is due for water or feed (3 and 5 by default). The dashboard and the plant list both use them. A "Needs attention" widget set up earlier keeps its own days: choose "As in Settings" in the widget's settings to follow the shared ones. (#306)
 - A setting to count a feeding as a watering, for feeding with liquid: a plant fed yesterday no longer shows as needing water. Off by default. It also applies to the last watering in the API and MCP. (#306)
+- A zone can have lights-on and lights-off times and a second leaf temperature offset for the dark, used for VPD while the lights are off. Set them on the zone in Settings, or as `lights_on`, `lights_off` and `leaf_temp_offset_dark_f` in the API. It applies to new VPD readings; recorded ones stay as they are. Adds migration 032, so back up before updating. (#313)
 
 ### Changed
 

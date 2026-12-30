@@ -145,6 +145,60 @@ func checkZoneVPD(t *testing.T, db *sql.DB, svc *service.Services) {
 	assert.NotEmpty(t, res[0].Skipped)
 }
 
+func TestSensorIngest_ZoneVPDDarkOffset(t *testing.T) {
+	t.Parallel()
+	checkZoneVPDDarkOffset(t, testutil.NewTestDB(t), service.SQLite)
+}
+
+// The dark offset applies while the lights are off, by the clock on the
+// wall in the instance zone (New York), daylight saving included.
+func checkZoneVPDDarkOffset(t *testing.T, db *sql.DB, dialect service.Dialect) {
+	ctx := context.Background()
+	// 77°F at 50%: about 1.58 kPa with no offset, 1.06 with leaves 5.4°F
+	// (3°C) cooler.
+	const dark, light = 1.58, 1.06
+	zone := testutil.SeedZone(t, db, "Tent")
+	temp := testutil.SeedSensor(t, db, "ecowitt", "gw", "temp")
+	hum := testutil.SeedSensor(t, db, "ecowitt", "gw", "humidity")
+	testutil.MustExec(t, db, "UPDATE sensors SET unit = '°F' WHERE id = $1", temp)
+	testutil.MustExec(t, db, "INSERT INTO sensor_data (sensor_id, value) VALUES ($1, 77), ($2, 50)", temp, hum)
+
+	offset, darkOffset := -5.4, 0.0
+	for _, tc := range []struct {
+		name    string
+		now     time.Time
+		on, off string
+		dark    *float64
+		want    float64
+	}{
+		// 03:00 UTC in November is 22:00 in New York.
+		{"lights on by day, now night", ingestNow, "06:00", "18:00", &darkOffset, dark},
+		{"lights on past midnight, now lit", ingestNow, "18:00", "12:00", &darkOffset, light},
+		{"lights on past midnight, now dark", ingestNow.Add(15 * time.Hour), "18:00", "12:00", &darkOffset, dark},
+		{"the minute the lights go off", ingestNow, "10:00", "22:00", &darkOffset, dark},
+		{"the minute the lights go on", ingestNow, "22:00", "10:00", &darkOffset, light},
+		// 02:30 UTC is 22:30 in July but 21:30 in November.
+		{"summer time", time.Date(2026, 7, 2, 2, 30, 0, 0, time.UTC), "06:00", "22:00", &darkOffset, dark},
+		{"winter time", time.Date(2026, 11, 11, 2, 30, 0, 0, time.UTC), "06:00", "22:00", &darkOffset, light},
+		{"no dark offset", ingestNow, "06:00", "18:00", nil, light},
+	} {
+		svc := clockServices(t, db, dialect, tc.now)
+		_, err := svc.Zones.Update(ctx, zone, service.ZoneUpdate{
+			LeafTempOffsetF: service.Put(&offset), LeafTempOffsetDarkF: service.Put(tc.dark),
+			LightsOn: service.Put(&tc.on), LightsOff: service.Put(&tc.off),
+			VPDTempSensorID: service.Put(&temp), VPDHumiditySensorID: service.Put(&hum),
+		})
+		require.NoError(t, err, tc.name)
+		testutil.MustExec(t, db, "UPDATE sensor_data SET create_dt = $1 WHERE sensor_id IN ($2, $3)",
+			utcStamp(tc.now.Add(-time.Minute)), temp, hum)
+		res, err := svc.Sensors.ComputeZoneVPD(ctx, 5*time.Minute)
+		require.NoError(t, err, tc.name)
+		require.Len(t, res, 1, tc.name)
+		require.NotNil(t, res[0].VPD, "%s: %s", tc.name, res[0].Skipped)
+		assert.InDelta(t, tc.want, *res[0].VPD, 0.01, tc.name)
+	}
+}
+
 func TestSensorRollup_WindowEdge(t *testing.T) {
 	t.Parallel()
 	db := testutil.NewTestDB(t)

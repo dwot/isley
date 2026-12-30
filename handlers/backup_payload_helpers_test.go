@@ -35,7 +35,7 @@ func samplePayload() handlers.BackupPayload {
 		// The zone works its VPD out from its own sensor: zones and
 		// sensors point at each other.
 		Zones: []map[string]interface{}{
-			{"id": jsonNum("1"), "name": "Tent A", "vpd_temp_sensor_id": jsonNum("1"), "vpd_humidity_sensor_id": jsonNum("1")},
+			{"id": jsonNum("1"), "name": "Tent A", "lights_on": "18:00", "lights_off": "12:00", "leaf_temp_offset_dark": jsonNum("0"), "vpd_temp_sensor_id": jsonNum("1"), "vpd_humidity_sensor_id": jsonNum("1")},
 		},
 		Sensors: []map[string]interface{}{
 			{

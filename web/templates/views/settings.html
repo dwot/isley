@@ -1048,6 +1048,24 @@
                         <div class="form-text">{{ .lcl.vpd_leaf_offset_desc }}</div>
                     </div>
                     <div class="mb-3">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label for="editZoneLightsOn" class="form-label">{{ .lcl.vpd_lights_on }}</label>
+                                <input type="time" class="form-control" id="editZoneLightsOn">
+                            </div>
+                            <div class="col-6">
+                                <label for="editZoneLightsOff" class="form-label">{{ .lcl.vpd_lights_off }}</label>
+                                <input type="time" class="form-control" id="editZoneLightsOff">
+                            </div>
+                        </div>
+                        <div class="form-text">{{ .lcl.vpd_lights_desc }} ({{ instanceZone }})</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editZoneLeafOffsetDark" class="form-label">{{ .lcl.vpd_leaf_offset_dark }}</label>
+                        <input type="number" class="form-control" id="editZoneLeafOffsetDark" step="0.1">
+                        <div class="form-text">{{ .lcl.vpd_leaf_offset_dark_desc }}</div>
+                    </div>
+                    <div class="mb-3">
                         <label for="editZoneVpdTempSensor" class="form-label">{{ .lcl.vpd_temp_sensor }}</label>
                         <select class="form-select" id="editZoneVpdTempSensor">
                             <option value="">{{ .lcl.vpd_no_sensor }}</option>

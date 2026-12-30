@@ -54,6 +54,9 @@ func UpdateZoneHandler(c *gin.Context) {
 	var req struct {
 		Name                string   `json:"zone_name"`
 		LeafTempOffset      *float64 `json:"leaf_temp_offset"`
+		LeafTempOffsetDark  *float64 `json:"leaf_temp_offset_dark"`
+		LightsOn            *string  `json:"lights_on"`
+		LightsOff           *string  `json:"lights_off"`
 		VPDTempSensorID     *int     `json:"vpd_temp_sensor_id"`
 		VPDHumiditySensorID *int     `json:"vpd_humidity_sensor_id"`
 	}
@@ -64,6 +67,9 @@ func UpdateZoneHandler(c *gin.Context) {
 	_, err := ServicesFromContext(c).Zones.Update(c.Request.Context(), id, service.ZoneUpdate{
 		Name:                service.Put(&req.Name),
 		LeafTempOffsetF:     service.Put(req.LeafTempOffset),
+		LeafTempOffsetDarkF: service.Put(req.LeafTempOffsetDark),
+		LightsOn:            service.Put(req.LightsOn),
+		LightsOff:           service.Put(req.LightsOff),
 		VPDTempSensorID:     service.Put(req.VPDTempSensorID),
 		VPDHumiditySensorID: service.Put(req.VPDHumiditySensorID),
 	})
