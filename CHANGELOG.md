@@ -35,7 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dependency updates: `golang.org/x/crypto` 0.61.0 (#314),
   `github.com/gin-contrib/sessions` 1.1.5 (#315), `github.com/pb33f/libopenapi`
-  0.45.4 (#316) and `golang.org/x/image` 0.49.0 (#317).
+  0.45.4 (#316), `golang.org/x/image` 0.49.0 (#317) and, in the release
+  workflow, `softprops/action-gh-release` 3.1.1 (#323).
 - The plant list marks a feeding as due on the 5th day, like the dashboard, instead of the 6th. (#306)
 - German translation: addresses the reader as "du" throughout, and uses the words German growers use (Keimung, Wachstum, Auto, Photo, Blütezeit, Testbericht). (#322)
 - The plant and strain forms are fully translated, including the search fields, the live preview and the lineage editor. (#322)
