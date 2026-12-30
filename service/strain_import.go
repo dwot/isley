@@ -15,11 +15,14 @@ type CannadbStrain struct {
 	URI       string
 	IndexedAt string
 
-	Name             string
-	IndicaPct        int
-	SativaPct        int
-	Autoflower       bool
-	CycleTimeDays    int
+	Name          string
+	IndicaPct     int
+	SativaPct     int
+	Autoflower    bool
+	CycleTimeDays int
+	// THC and CBD, where CannaDB has no figure, leave the strain's alone.
+	THC              PercentRange
+	CBD              PercentRange
 	ShortDescription string
 	Description      string
 	URL              string
@@ -55,6 +58,8 @@ func (s *StrainService) ImportCannadb(ctx context.Context, in CannadbStrain) (St
 	if in.IndicaPct < 0 || in.SativaPct < 0 || in.IndicaPct+in.SativaPct != 100 {
 		v.Add("indica_pct", "indica and sativa must add up to 100")
 	}
+	checkPercentRange(&v, "thc", &in.THC)
+	checkPercentRange(&v, "cbd", &in.CBD)
 	if err := v.Err(); err != nil {
 		return Strain{}, err
 	}
@@ -159,7 +164,7 @@ func upsertCannadbStrain(ctx context.Context, tx *sql.Tx, breederID int, in Cann
 		if err != nil {
 			return 0, fmt.Errorf("update strain %d: %w", id, err)
 		}
-		return id, nil
+		return id, setCannadbGenetics(ctx, tx, id, in)
 	case !errors.Is(err, sql.ErrNoRows):
 		return 0, fmt.Errorf("find strain by CannaDB link: %w", err)
 	}
@@ -172,7 +177,34 @@ func upsertCannadbStrain(ctx context.Context, tx *sql.Tx, breederID int, in Cann
 	if err != nil {
 		return 0, fmt.Errorf("add strain: %w", err)
 	}
-	return id, nil
+	return id, setCannadbGenetics(ctx, tx, id, in)
+}
+
+// setCannadbGenetics writes the fields CannaDB may be silent about, so that
+// importing a strain again keeps what the user filled in. CannaDB doesn't
+// know fast-flowering strains; a strain marked fast stays so unless CannaDB
+// says it is an autoflower.
+func setCannadbGenetics(ctx context.Context, tx *sql.Tx, id int, in CannadbStrain) error {
+	set := func(query string, args ...any) error {
+		if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+			return fmt.Errorf("update strain %d: %w", id, err)
+		}
+		return nil
+	}
+	if in.Autoflower {
+		if err := set("UPDATE strain SET fast_flowering = 0 WHERE id = $1", id); err != nil {
+			return err
+		}
+	}
+	if in.THC.Min != nil || in.THC.Max != nil {
+		if err := set("UPDATE strain SET thc_min = $1, thc_max = $2 WHERE id = $3", in.THC.Min, in.THC.Max, id); err != nil {
+			return err
+		}
+	}
+	if in.CBD.Min != nil || in.CBD.Max != nil {
+		return set("UPDATE strain SET cbd_min = $1, cbd_max = $2 WHERE id = $3", in.CBD.Min, in.CBD.Max, id)
+	}
+	return nil
 }
 
 // nullable stores "" as NULL, which the partial unique indexes on

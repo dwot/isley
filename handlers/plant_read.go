@@ -68,6 +68,7 @@ func toPlantListResponse(p service.Plant, notHarvested time.Time, svc *service.S
 	if p.Strain != nil {
 		r.StrainName, r.BreederName = p.Strain.Name, p.Strain.Breeder.Name
 		r.CycleTime, r.StrainUrl, r.Autoflower = p.Strain.CycleDays, p.Strain.URL, p.Strain.Autoflower
+		r.FloweringType = p.Strain.FloweringType
 	}
 	if p.Zone != nil {
 		r.ZoneName = p.Zone.Name
@@ -157,6 +158,7 @@ func GetPlant(ctx context.Context, svc *service.Services, id string) types.Plant
 	if d.Strain != nil {
 		p.StrainID, p.StrainName, p.BreederName = d.Strain.ID, d.Strain.Name, d.Strain.Breeder.Name
 		p.CycleTime, p.StrainUrl, p.Autoflower = d.Strain.CycleDays, d.Strain.URL, d.Strain.Autoflower
+		p.FloweringType = d.Strain.FloweringType
 	}
 	if d.Zone != nil {
 		p.ZoneID, p.ZoneName = d.Zone.ID, d.Zone.Name

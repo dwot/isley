@@ -101,7 +101,7 @@ type Record struct {
 	Value     json.RawMessage `json:"value"`
 }
 
-// Range is the {min,max} shape used by cycleTime/thc/etc.
+// Range is the {min,max} shape used by cycleTime/thcRange/etc.
 type Range struct {
 	Min *int `json:"min"`
 	Max *int `json:"max"`
@@ -119,6 +119,8 @@ type StrainValue struct {
 	Autoflower       bool     `json:"autoflower"`
 	IndicaSativa     *int     `json:"indicaSativa"` // 0=indica .. 100=sativa
 	CycleTime        *Range   `json:"cycleTime"`
+	THCRange         *Range   `json:"thcRange"` // hundredths of a percent
+	CBDRange         *Range   `json:"cbdRange"` // hundredths of a percent
 	SourceURL        string   `json:"sourceUrl"`
 	Parents          []string `json:"parents"`     // at-uris
 	ParentNames      []string `json:"parentNames"` // display fallbacks

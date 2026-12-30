@@ -63,7 +63,8 @@
                 <select id="filterType" class="form-select form-select-sm">
                     <option value="">{{ .lcl.filter_all }}</option>
                     <option value="auto">{{ .lcl.autoflower }}</option>
-                    <option value="photo">{{ .lcl.photoperiod }}</option>
+                    <option value="photoperiod">{{ .lcl.photoperiod }}</option>
+                    <option value="fast">{{ .lcl.fast_flowering }}</option>
                 </select>
             </div>
             <div class="list-filter-group strains-filter-group">
@@ -73,6 +74,22 @@
                     <option value="feminized">{{ .lcl.feminized }}</option>
                     <option value="regular">{{ .lcl.regular }}</option>
                 </select>
+            </div>
+            <div class="list-filter-group strains-filter-group">
+                <span class="list-filter-label strains-filter-label">THC %</span>
+                <div class="strains-percent-range">
+                    <input type="number" class="form-control form-control-sm" id="filterThcMin" min="0" max="100" step="any" placeholder="{{ .lcl.range_min }}" aria-label="THC {{ .lcl.range_min }}">
+                    <span aria-hidden="true">–</span>
+                    <input type="number" class="form-control form-control-sm" id="filterThcMax" min="0" max="100" step="any" placeholder="{{ .lcl.range_max }}" aria-label="THC {{ .lcl.range_max }}">
+                </div>
+            </div>
+            <div class="list-filter-group strains-filter-group">
+                <span class="list-filter-label strains-filter-label">CBD %</span>
+                <div class="strains-percent-range">
+                    <input type="number" class="form-control form-control-sm" id="filterCbdMin" min="0" max="100" step="any" placeholder="{{ .lcl.range_min }}" aria-label="CBD {{ .lcl.range_min }}">
+                    <span aria-hidden="true">–</span>
+                    <input type="number" class="form-control form-control-sm" id="filterCbdMax" min="0" max="100" step="any" placeholder="{{ .lcl.range_max }}" aria-label="CBD {{ .lcl.range_max }}">
+                </div>
             </div>
             <div class="list-filter-group strains-filter-group">
                 <label class="list-filter-label strains-filter-label">{{ .lcl.sort_by }}</label>
@@ -117,6 +134,7 @@
                     <th class="st-th-type">{{ .lcl.title_type }}</th>
                     <th class="st-th-feminized st-sortable" data-sort="feminized">{{ .lcl.badge_fem }}/{{ .lcl.badge_reg }} <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
                     <th class="st-th-ratio st-sortable" data-sort="indica">Indica/Sativa <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
+                    <th class="st-th-cannabinoids">THC / CBD</th>
                     <th class="st-th-cycle st-sortable" data-sort="cycle_time" title="{{ .lcl.cycle_time_desc }}">{{ .lcl.cycle_time }} <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
                     <th class="st-th-seeds st-sortable" data-sort="seeds">{{ .lcl.strain_seeds }} <i class="fa-solid fa-sort ms-1 text-muted"></i></th>
                 </tr>

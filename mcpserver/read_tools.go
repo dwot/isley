@@ -35,9 +35,10 @@ func (t *tools) addReadTools(s *mcp.Server) {
 
 	addTool(s, &mcp.Tool{
 		Name: "find_strains",
-		Description: "Find strains by part of the name and/or breeder, optionally only those with seeds in stock. " +
-			"Returns seed counts, indica/sativa split, autoflower, feminized or regular, and cycle time (days of flower for a " +
-			"photoperiod strain, seed to harvest for an autoflower).",
+		Description: "Find strains by part of the name, breeder, flowering type and/or THC and CBD content, optionally only those with seeds in stock. " +
+			"Returns seed counts, indica/sativa split, flowering type (photoperiod, fast, auto), feminized or regular, THC and " +
+			"CBD in percent where known, and cycle time (days of flower for a photoperiod or fast strain, seed to harvest " +
+			"for an autoflower).",
 	}, scope.Read, t.findStrains)
 
 	addTool(s, &mcp.Tool{
@@ -229,13 +230,23 @@ func plantLine(p plantSummary) string {
 // ----------------------------------------------------------------- strains
 
 type findStrainsInput struct {
-	Name    string `json:"name,omitempty" jsonschema:"part of the strain name, any case"`
-	Breeder string `json:"breeder,omitempty" jsonschema:"part of the breeder name, any case"`
-	InStock bool   `json:"in_stock,omitempty" jsonschema:"only strains with seeds left"`
+	Name          string   `json:"name,omitempty" jsonschema:"part of the strain name, any case"`
+	Breeder       string   `json:"breeder,omitempty" jsonschema:"part of the breeder name, any case"`
+	InStock       bool     `json:"in_stock,omitempty" jsonschema:"only strains with seeds left"`
+	FloweringType string   `json:"flowering_type,omitempty" jsonschema:"photoperiod, fast or auto"`
+	THCMin        *float64 `json:"thc_min,omitempty" jsonschema:"only strains whose THC reaches this percentage; strains with no figure are left out"`
+	THCMax        *float64 `json:"thc_max,omitempty" jsonschema:"only strains whose THC starts at or below this percentage"`
+	CBDMin        *float64 `json:"cbd_min,omitempty" jsonschema:"like thc_min, for CBD"`
+	CBDMax        *float64 `json:"cbd_max,omitempty" jsonschema:"like thc_max, for CBD"`
 }
 
 func (t *tools) findStrains(ctx context.Context, in findStrainsInput) (result, error) {
-	f := service.StrainFilter{Query: strings.TrimSpace(in.Name)}
+	f := service.StrainFilter{
+		Query:         strings.TrimSpace(in.Name),
+		FloweringType: strings.ToLower(strings.TrimSpace(in.FloweringType)),
+		THC:           service.PercentRange{Min: in.THCMin, Max: in.THCMax},
+		CBD:           service.PercentRange{Min: in.CBDMin, Max: in.CBDMax},
+	}
 	if in.InStock {
 		yes := true
 		f.InStock = &yes
@@ -290,9 +301,12 @@ func (t *tools) getStrain(ctx context.Context, in getStrainInput) (result, error
 		out.Descendants = append(out.Descendants, descendant{ID: k.ID, Name: k.Name, Breeder: k.Breeder.Name,
 			OtherParents: k.OtherParents})
 	}
-	kind := "photoperiod"
-	if s.Autoflower {
+	kind := s.FloweringType
+	switch kind {
+	case service.FloweringAuto:
 		kind = "autoflower"
+	case service.FloweringFast:
+		kind = "fast-flowering photoperiod"
 	}
 	if s.Feminized {
 		kind = "feminized " + kind

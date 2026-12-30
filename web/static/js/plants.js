@@ -226,6 +226,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const typeBadge = p.autoflower
                 ? `<span class="strain-badge-auto" style="font-size:0.65rem;padding:0.15em 0.5em"><i class="fa-solid fa-bolt me-1"></i>${esc(uiMessages.t('title_auto', 'Auto'))}</span>`
+                : p.flowering_type === "fast"
+                ? `<span class="strain-badge-fast" style="font-size:0.65rem;padding:0.15em 0.5em"><i class="fa-solid fa-forward me-1"></i>${esc(uiMessages.t('badge_fast', 'Fast'))}</span>`
                 : `<span class="strain-badge-photo" style="font-size:0.65rem;padding:0.15em 0.5em"><i class="fa-solid fa-sun me-1"></i>${esc(uiMessages.t('badge_photo', 'Photo'))}</span>`;
 
             const cloneBadge = p.clone

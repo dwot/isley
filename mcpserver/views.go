@@ -221,23 +221,29 @@ func (v view) zone(d service.ZoneDetail, withSource bool) zoneView {
 }
 
 type strainSummary struct {
-	ID            int    `json:"id"`
-	Name          string `json:"name"`
-	Breeder       string `json:"breeder"`
-	BreederID     int    `json:"breeder_id"`
-	Autoflower    bool   `json:"autoflower"`
-	Feminized     bool   `json:"feminized"`
-	IndicaPct     int    `json:"indica_pct"`
-	SativaPct     int    `json:"sativa_pct"`
-	SeedCount     int    `json:"seed_count"`
-	CycleTimeDays *int   `json:"cycle_time_days,omitempty"`
-	Summary       string `json:"short_description,omitempty"`
+	ID            int      `json:"id"`
+	Name          string   `json:"name"`
+	Breeder       string   `json:"breeder"`
+	BreederID     int      `json:"breeder_id"`
+	FloweringType string   `json:"flowering_type"`
+	Autoflower    bool     `json:"autoflower"`
+	Feminized     bool     `json:"feminized"`
+	IndicaPct     int      `json:"indica_pct"`
+	SativaPct     int      `json:"sativa_pct"`
+	SeedCount     int      `json:"seed_count"`
+	CycleTimeDays *int     `json:"cycle_time_days,omitempty"`
+	THCMin        *float64 `json:"thc_min,omitempty"`
+	THCMax        *float64 `json:"thc_max,omitempty"`
+	CBDMin        *float64 `json:"cbd_min,omitempty"`
+	CBDMax        *float64 `json:"cbd_max,omitempty"`
+	Summary       string   `json:"short_description,omitempty"`
 }
 
 func strain(s service.Strain) strainSummary {
 	return strainSummary{
 		ID: s.ID, Name: s.Name, Breeder: s.Breeder.Name, BreederID: s.Breeder.ID, Autoflower: s.Autoflower,
 		Feminized: s.Feminized, IndicaPct: s.IndicaPct, SativaPct: s.SativaPct, SeedCount: s.SeedCount, CycleTimeDays: s.CycleTimeDays,
+		FloweringType: s.FloweringType, THCMin: s.THC.Min, THCMax: s.THC.Max, CBDMin: s.CBD.Min, CBDMax: s.CBD.Max,
 		Summary: s.ShortDescription,
 	}
 }

@@ -62,6 +62,8 @@
                     <span class="pc-status-badge" id="plantStatusBadge">{{ if $plbl }}{{ $plbl }}{{ else }}{{ .plant.Status }}{{ end }}</span>
                     {{ if .plant.Autoflower }}
                     <span class="badge strain-badge-auto"><i class="fa-solid fa-bolt me-1"></i>{{ .lcl.autoflower }}</span>
+                    {{ else if eq .plant.FloweringType "fast" }}
+                    <span class="badge strain-badge-fast"><i class="fa-solid fa-forward me-1"></i>{{ .lcl.fast_flowering }}</span>
                     {{ else }}
                     <span class="badge strain-badge-photo"><i class="fa-solid fa-sun me-1"></i>{{ .lcl.photoperiod }}</span>
                     {{ end }}

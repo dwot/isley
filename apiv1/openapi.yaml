@@ -1529,6 +1529,44 @@ paths:
           description: true for feminized strains, false for regular ones.
           schema:
             type: boolean
+        - name: flowering_type
+          in: query
+          schema:
+            type: string
+            enum: [photoperiod, fast, auto]
+        - name: thc_min
+          in: query
+          description: |
+            Strains whose THC range reaches at least this percentage. Strains with
+            no THC figure never match.
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100
+        - name: thc_max
+          in: query
+          description: |
+            Strains whose THC range starts at or below this percentage.
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100
+        - name: cbd_min
+          in: query
+          description: |
+            Like `thc_min`, for CBD.
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100
+        - name: cbd_max
+          in: query
+          description: |
+            Like `thc_max`, for CBD.
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100
         - name: q
           in: query
           description: Part of the name (any case).
@@ -1591,8 +1629,15 @@ paths:
                   type: integer
                   minimum: 0
                   maximum: 100
+                flowering_type:
+                  type: string
+                  enum: [photoperiod, fast, auto]
+                  description: |
+                    photoperiod (the default), fast (a photoperiod strain that
+                    finishes early) or auto.
                 autoflower:
                   type: boolean
+                  description: The older way to say `flowering_type` auto. The two must agree when both are given.
                 feminized:
                   type: boolean
                   description: Feminized (female plants only) or regular seeds. A new strain defaults to feminized.
@@ -1602,6 +1647,24 @@ paths:
                 cycle_time_days:
                   type: [integer, "null"]
                   minimum: 0
+                thc_min:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 100
+                  description: THC in percent. With only one of `thc_min` and `thc_max` set, that is the value.
+                thc_max:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 100
+                cbd_min:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 100
+                  description: CBD in percent. With only one of `cbd_min` and `cbd_max` set, that is the value.
+                cbd_max:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 100
                 url:
                   type: string
                   description: http or https; an address without a scheme gets https.
@@ -1692,8 +1755,15 @@ paths:
                   type: integer
                   minimum: 0
                   maximum: 100
+                flowering_type:
+                  type: string
+                  enum: [photoperiod, fast, auto]
+                  description: |
+                    photoperiod, fast (a photoperiod strain that finishes early) or
+                    auto. `autoflower: false` alone leaves a fast strain fast.
                 autoflower:
                   type: boolean
+                  description: The older way to say `flowering_type` auto. The two must agree when both are given.
                 feminized:
                   type: boolean
                   description: Feminized (female plants only) or regular seeds. A new strain defaults to feminized.
@@ -1703,6 +1773,24 @@ paths:
                 cycle_time_days:
                   type: [integer, "null"]
                   minimum: 0
+                thc_min:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 100
+                  description: THC in percent. With only one of `thc_min` and `thc_max` set, that is the value.
+                thc_max:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 100
+                cbd_min:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 100
+                  description: CBD in percent. With only one of `cbd_min` and `cbd_max` set, that is the value.
+                cbd_max:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 100
                 url:
                   type: string
                   description: http or https; an address without a scheme gets https.
@@ -3563,8 +3651,8 @@ components:
     Strain:
       type: object
       additionalProperties: false
-      required: [id, name, breeder, indica_pct, sativa_pct, autoflower, feminized, seed_count, cycle_time_days,
-        url, short_description, description, parents]
+      required: [id, name, breeder, indica_pct, sativa_pct, flowering_type, autoflower, feminized, seed_count, cycle_time_days,
+        thc_min, thc_max, cbd_min, cbd_max, url, short_description, description, parents]
       properties:
         id:
           type: integer
@@ -3576,8 +3664,14 @@ components:
           type: integer
         sativa_pct:
           type: integer
+        flowering_type:
+          type: string
+          enum: [photoperiod, fast, auto]
+          description: |
+            photoperiod, fast (a photoperiod strain that finishes early) or auto.
         autoflower:
           type: boolean
+          description: True when `flowering_type` is auto.
         feminized:
           type: boolean
           description: Feminized (female plants only) or regular seeds.
@@ -3588,6 +3682,24 @@ components:
           description: |
             Seed to harvest for an autoflower, flowering time for a
             photoperiod strain. Null when unknown.
+        thc_min:
+          type: [number, "null"]
+          minimum: 0
+          maximum: 100
+          description: THC in percent. With only one of `thc_min` and `thc_max` set, that is the value. Null when unknown.
+        thc_max:
+          type: [number, "null"]
+          minimum: 0
+          maximum: 100
+        cbd_min:
+          type: [number, "null"]
+          minimum: 0
+          maximum: 100
+          description: CBD in percent. With only one of `cbd_min` and `cbd_max` set, that is the value. Null when unknown.
+        cbd_max:
+          type: [number, "null"]
+          minimum: 0
+          maximum: 100
         url:
           type: string
           description: Empty when there is none.

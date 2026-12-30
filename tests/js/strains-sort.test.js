@@ -95,3 +95,28 @@ test('an unknown cycle time is a dash in the table and absent from the card', as
     assert.doesNotMatch(page.get('strainsTableBody').innerHTML, /0 days/);
     assert.doesNotMatch(page.get('strainsCards').innerHTML, /sc-cycle/);
 });
+
+test('flowering type, THC and CBD filter the list', async () => {
+    const page = await load([
+        { ...strain(1, 'Unknown', 0), flowering_type: 'photoperiod', thc_min: null, thc_max: null, cbd_min: null, cbd_max: null },
+        { ...strain(2, 'Strong', 0), flowering_type: 'fast', thc_min: 22, thc_max: 28, cbd_min: null, cbd_max: 0 },
+        { ...strain(3, 'Mild', 0), flowering_type: 'auto', autoflower: true, thc_min: 8, thc_max: null, cbd_min: 10, cbd_max: 12 },
+    ]);
+    const filter = (id, value, type = 'input') => {
+        page.get(id).value = value;
+        page.get(id).fire(type);
+        return page.table();
+    };
+    assert.match(page.get('strainsTableBody').innerHTML, /22–28% \/ 0%/);
+    assert.match(page.get('strainsCards').innerHTML, /THC 8%<\/span><span>CBD 10–12%/);
+
+    assert.deepEqual(filter('filterType', 'fast', 'change'), [2]);
+    assert.deepEqual(filter('filterType', 'photoperiod', 'change'), [1]);
+    assert.deepEqual(filter('filterType', '', 'change'), [3, 2, 1]);
+    assert.deepEqual(filter('filterThcMin', '25'), [2]);
+    assert.deepEqual(filter('filterThcMin', ''), [3, 2, 1]);
+    assert.deepEqual(filter('filterThcMax', '22'), [3, 2]);
+    assert.deepEqual(filter('filterCbdMax', '1'), [2]);
+    page.get('clearFilters').fire('click');
+    assert.deepEqual(page.table(), [3, 2, 1]);
+});

@@ -126,6 +126,7 @@ var groups = []Group{
 			"--color-on-stage", "Text on any stage colour.",
 			"--color-auto", "Autoflower strains.",
 			"--color-photo", "Photoperiod strains.",
+			"--color-fast", "Fast-flowering strains.",
 			"--color-fem", "Feminised seed.",
 			"--color-regular", "Regular seed.",
 			"--color-indica", "Indica, as a bar or a fill.",

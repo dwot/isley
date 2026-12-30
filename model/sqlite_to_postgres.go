@@ -47,7 +47,7 @@ var conflictKeys = map[string]string{
 }
 
 var boolToIntFields = map[string][]string{
-	"strain": {"autoflower", "feminized"},
+	"strain": {"autoflower", "feminized", "fast_flowering"},
 	"plant":  {"detect_watering"},
 }
 

@@ -62,6 +62,8 @@
                             <span class="badge strain-badge-auto">
                                 <i class="fa-solid fa-bolt me-1"></i> {{ .lcl.autoflower }}
                             </span>
+                            {{ else if eq .strain.FloweringType "fast" }}
+                            <span class="badge strain-badge-fast"><i class="fa-solid fa-forward me-1"></i> {{ .lcl.fast_flowering }}</span>
                             {{ else }}
                             <span class="badge strain-badge-photo">
                                 <i class="fa-solid fa-sun me-1"></i> {{ .lcl.photoperiod }}
@@ -129,6 +131,18 @@
                                 {{ end }}
                             </span>
                         </li>
+                        {{ with .strain.THC }}
+                        <li>
+                            <span class="strain-info-label"><i class="fa-solid fa-flask me-2"></i>THC</span>
+                            <span class="strain-info-value">{{ . }}</span>
+                        </li>
+                        {{ end }}
+                        {{ with .strain.CBD }}
+                        <li>
+                            <span class="strain-info-label"><i class="fa-solid fa-flask me-2"></i>CBD</span>
+                            <span class="strain-info-value">{{ . }}</span>
+                        </li>
+                        {{ end }}
                         <li>
                             <span class="strain-info-label"><i class="fa-solid fa-seedling me-2"></i>{{ .lcl.seed_count }}</span>
                             <span class="strain-info-value">

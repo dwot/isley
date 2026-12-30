@@ -21,9 +21,12 @@ type Ref struct {
 // PlantStrain is the strain a plant was grown from.
 type PlantStrain struct {
 	Ref
-	Breeder    Ref
-	URL        string
-	Autoflower bool
+	Breeder Ref
+	URL     string
+	// FloweringType is one of the Flowering constants; Autoflower is true
+	// for FloweringAuto.
+	FloweringType string
+	Autoflower    bool
 	// CycleDays is the strain's expected flowering time (photoperiod) or
 	// seed-to-harvest time (autoflower), in days. 0 means unknown.
 	CycleDays int
@@ -213,7 +216,7 @@ const plantSelect = `
 		       p.start_dt AS start_dt, COALESCE(p.harvest_weight, 0) AS harvest_weight,
 		       p.parent_plant_id AS parent_id, pp.name AS parent_name,
 		       s.id AS strain_id, s.name AS strain_name, s.url AS strain_url,
-		       s.autoflower AS autoflower, s.cycle_time AS cycle_time,
+		       s.autoflower AS autoflower, s.fast_flowering AS fast_flowering, s.cycle_time AS cycle_time,
 		       b.id AS breeder_id, b.name AS breeder_name,
 		       z.id AS zone_id, z.name AS zone_name,
 		       (SELECT psl.status_id FROM plant_status_log psl
@@ -234,7 +237,7 @@ func (s *PlantService) scanPlant(row interface{ Scan(...any) error }) (Plant, er
 		strainID, breederID     sql.NullInt64
 		strainName, breederName sql.NullString
 		strainURL               sql.NullString
-		autoflower              sql.NullBool
+		autoflower, fast        sql.NullBool
 		cycle                   sql.NullInt64
 		zoneID                  sql.NullInt64
 		zoneName                sql.NullString
@@ -242,7 +245,7 @@ func (s *PlantService) scanPlant(row interface{ Scan(...any) error }) (Plant, er
 	)
 	err := row.Scan(&p.ID, &p.Name, &p.Description, &p.Clone, &start, &p.HarvestWeightG,
 		&parentID, &parentName,
-		&strainID, &strainName, &strainURL, &autoflower, &cycle,
+		&strainID, &strainName, &strainURL, &autoflower, &fast, &cycle,
 		&breederID, &breederName,
 		&zoneID, &zoneName, &currentStatus)
 	if err != nil {
@@ -263,8 +266,8 @@ func (s *PlantService) scanPlant(row interface{ Scan(...any) error }) (Plant, er
 			Ref:        Ref{ID: int(strainID.Int64), Name: strainName.String},
 			Breeder:    Ref{ID: int(breederID.Int64), Name: breederName.String},
 			URL:        strainURL.String,
-			Autoflower: autoflower.Bool,
-			CycleDays:  int(cycle.Int64),
+			Autoflower: autoflower.Bool, FloweringType: floweringType(autoflower.Bool, fast.Bool),
+			CycleDays: int(cycle.Int64),
 		}
 	}
 	if zoneID.Valid {

@@ -93,12 +93,13 @@
                                 </div>
                             </div>
 
-                            <!-- Autoflower -->
+                            <!-- Flowering type -->
                             <div class="col-md-6">
-                                <label for="editAutoflower" class="form-label required">{{ .lcl.autoflower }}</label>
-                                <select class="form-select" id="editAutoflower" required>
-                                    <option value="true">{{ .lcl.yes }}</option>
-                                    <option value="false" selected>{{ .lcl.no }}</option>
+                                <label for="editFloweringType" class="form-label required">{{ .lcl.flowering_type }}</label>
+                                <select class="form-select" id="editFloweringType" required>
+                                    <option value="photoperiod" selected>{{ .lcl.photoperiod }}</option>
+                                    <option value="fast">{{ .lcl.fast_flowering }}</option>
+                                    <option value="auto">{{ .lcl.autoflower }}</option>
                                 </select>
                             </div>
 
@@ -109,6 +110,32 @@
                                     <option value="true" selected>{{ .lcl.yes }}</option>
                                     <option value="false">{{ .lcl.no }}</option>
                                 </select>
+                            </div>
+
+                            <!-- THC -->
+                            <div class="col-md-6">
+                                <label for="editThcMin" class="form-label">THC</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="editThcMin" min="0" max="100" step="0.01" placeholder="{{ .lcl.range_min }}" aria-label="THC {{ .lcl.range_min }}">
+                                    <span class="input-group-text">–</span>
+                                    <input type="number" class="form-control" id="editThcMax" min="0" max="100" step="0.01" placeholder="{{ .lcl.range_max }}" aria-label="THC {{ .lcl.range_max }}">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+
+                            <!-- CBD -->
+                            <div class="col-md-6">
+                                <label for="editCbdMin" class="form-label">CBD</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="editCbdMin" min="0" max="100" step="0.01" placeholder="{{ .lcl.range_min }}" aria-label="CBD {{ .lcl.range_min }}">
+                                    <span class="input-group-text">–</span>
+                                    <input type="number" class="form-control" id="editCbdMax" min="0" max="100" step="0.01" placeholder="{{ .lcl.range_max }}" aria-label="CBD {{ .lcl.range_max }}">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+
+                            <div class="col-12 mt-1">
+                                <small class="text-muted">{{ .lcl.cannabinoid_help }}</small>
                             </div>
 
                             <!-- Cycle Time -->

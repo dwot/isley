@@ -59,4 +59,21 @@ func TestMapCannadbStrain(t *testing.T) {
 			t.Fatalf("clamp failed: %d/%d", s.IndicaPct, s.SativaPct)
 		}
 	})
+
+	t.Run("cannabinoids are hundredths of a percent", func(t *testing.T) {
+		s := mapCannadbStrain(rec, &cannadb.StrainValue{Name: "X",
+			THCRange: &cannadb.Range{Min: intPtr(2000), Max: intPtr(2450)}, CBDRange: &cannadb.Range{Max: intPtr(75)}})
+		if *s.THC.Min != 20 || *s.THC.Max != 24.5 || s.CBD.Min != nil || *s.CBD.Max != 0.75 {
+			t.Fatalf("thc %v cbd %v", s.THC, s.CBD)
+		}
+	})
+
+	t.Run("a senseless cannabinoid range is dropped", func(t *testing.T) {
+		for _, r := range []*cannadb.Range{nil, {Max: intPtr(10001)}, {Min: intPtr(-1)}, {Min: intPtr(2), Max: intPtr(1)}} {
+			s := mapCannadbStrain(rec, &cannadb.StrainValue{Name: "X", THCRange: r})
+			if s.THC.Min != nil || s.THC.Max != nil {
+				t.Fatalf("%v gave %v", r, s.THC)
+			}
+		}
+	})
 }
