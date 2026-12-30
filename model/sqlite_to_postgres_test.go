@@ -782,3 +782,28 @@ func mustExecSQL(t *testing.T, db *sql.DB, query string, args ...interface{}) {
 	_, err := db.Exec(query, args...)
 	require.NoErrorf(t, err, "mustExecSQL: %s", query)
 }
+
+// Two-factor login moves with the instance, and a SQLite file from before
+// migration 033, which has no such tables, still copies.
+func TestMigrateSqliteToPostgres_TwoFactorPostgres(t *testing.T) {
+	t.Parallel()
+
+	path := freshSQLiteFile(t)
+	sqliteDB := openSQLiteFile(t, path)
+	mustExecSQL(t, sqliteDB, `INSERT INTO two_factor (id, secret, enabled, last_step) VALUES (1, 'TESTSECRET', 1, 59000000)`)
+	mustExecSQL(t, sqliteDB, `INSERT INTO two_factor_recovery_code (code_hash) VALUES ('aa'), ('bb')`)
+
+	pg := freshPostgresDB(t, true)
+	require.NoError(t, MigrateSqliteToPostgres(path, pg))
+	var secret string
+	var codes int
+	require.NoError(t, pg.QueryRow(`SELECT secret FROM two_factor WHERE enabled = 1 AND last_step = 59000000`).Scan(&secret))
+	require.NoError(t, pg.QueryRow(`SELECT COUNT(*) FROM two_factor_recovery_code`).Scan(&codes))
+	assert.Equal(t, "TESTSECRET", secret)
+	assert.Equal(t, 2, codes)
+
+	mustExecSQL(t, sqliteDB, `DROP TABLE two_factor`)
+	mustExecSQL(t, sqliteDB, `DROP TABLE two_factor_recovery_code`)
+	require.NoError(t, sqliteDB.Close())
+	require.NoError(t, MigrateSqliteToPostgres(path, freshPostgresDB(t, true)))
+}

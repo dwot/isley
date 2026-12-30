@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 
 	"isley/handlers"
@@ -19,9 +18,7 @@ import (
 // /login, /logout, /health, and the dashboard suite when guest mode is on.
 func registerPublicRoutes(r *gin.Engine, cfg Config) {
 	r.GET("/login", func(c *gin.Context) {
-		session := sessions.Default(c)
-		loggedIn := session.Get("logged_in")
-		if loggedIn != nil && loggedIn.(bool) {
+		if handlers.SessionLoggedIn(c) {
 			c.Redirect(http.StatusFound, "/")
 			return
 		}
@@ -45,6 +42,11 @@ func registerPublicRoutes(r *gin.Engine, cfg Config) {
 		}
 		handlers.HandleLogin(c)
 	})
+
+	// The second step, with two-factor authentication on. It limits its own
+	// attempts.
+	r.GET("/login/2fa", handlers.ShowLoginCode)
+	r.POST("/login/2fa", handlers.HandleLoginCode)
 
 	r.GET("/logout", handlers.HandleLogout)
 	r.GET("/health", handleHealth)
@@ -75,6 +77,12 @@ func registerProtectedRoutes(r *gin.Engine, cfg Config) {
 	})
 
 	protected.POST("/change-password", handlers.HandleChangePassword)
+
+	protected.GET("/two-factor", handlers.ShowTwoFactor)
+	protected.POST("/two-factor/setup", handlers.SetupTwoFactor)
+	protected.POST("/two-factor/enable", handlers.EnableTwoFactor)
+	protected.POST("/two-factor/disable", handlers.DisableTwoFactor)
+	protected.POST("/two-factor/recovery-codes", handlers.ReplaceRecoveryCodes)
 
 	routes.AddProtectedRoutes(protected, cfg.Version)
 

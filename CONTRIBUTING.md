@@ -210,6 +210,7 @@ isley/
 │       └── base_models.go   # Shared Go structs (Plant, Sensor, etc.)
 ├── routes/
 │   └── routes.go            # Route group definitions
+├── twofactor/               # Two-factor login: TOTP and recovery codes
 ├── utils/
 │   ├── locales/             # YAML translation files (en, de, es, fr)
 │   └── ...                  # Validation, image processing, i18n helpers

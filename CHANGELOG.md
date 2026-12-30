@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings has the number of days after which a plant is due for water or feed (3 and 5 by default). The dashboard and the plant list both use them. A "Needs attention" widget set up earlier keeps its own days: choose "As in Settings" in the widget's settings to follow the shared ones. (#306)
 - A setting to count a feeding as a watering, for feeding with liquid: a plant fed yesterday no longer shows as needing water. Off by default. It also applies to the last watering in the API and MCP. (#306)
 - A zone can have lights-on and lights-off times and a second leaf temperature offset for the dark, used for VPD while the lights are off. Set them on the zone in Settings, or as `lights_on`, `lights_off` and `leaf_temp_offset_dark_f` in the API. It applies to new VPD readings; recorded ones stay as they are. Adds migration 032, so back up before updating. (#313)
+- Optional two-factor login with an authenticator app, under Settings > Two-factor authentication. It comes with ten recovery codes, and `isley reset-2fa` on the server turns it off if you lose both. API keys work as before. Backup archives leave the secret out, and a restore keeps the instance's own two-factor login. Adds migration 033, so back up before updating. (#320)
 
 ### Changed
 
@@ -51,6 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings: the AC Infinity password, breeder name and edit stream labels were empty in every language. (#322)
 
 ### Security
+
+- Changing the password now also signs other browsers out of the endpoints behind the web pages (settings, backups, deletes). Until now only the pages themselves checked, so an old session could still call them. (#320)
 
 ## [2.8.3] - 2026-12-11
 

@@ -46,6 +46,10 @@ var trustedProxies = []string{
 func main() {
 	logger.InitLogger()
 
+	if len(os.Args) > 1 {
+		os.Exit(runCommand(os.Args[1:]))
+	}
+
 	version := fmt.Sprintf("Isley %s", getVersion())
 	logger.Log.Info("Starting application version:", version)
 

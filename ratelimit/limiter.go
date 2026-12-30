@@ -168,7 +168,14 @@ type Service struct {
 	mu     sync.RWMutex
 	ingest *Limiter
 	login  *LoginLimiter
+	// appCodes counts authenticator codes tried from anywhere.
+	appCodes *LoginLimiter
 }
+
+// MaxAppCodesPerHour caps authenticator codes tried, all clients together.
+// Someone who has the password could spread guesses over many addresses; at
+// this rate a six-digit code would take them years.
+const MaxAppCodesPerHour = 20
 
 // IngestPerMinute is the default ingest allowance: readings per key per
 // minute. The largest ingest batch is the same, so a full batch fits.
@@ -186,8 +193,12 @@ func NewService(ingest *Limiter, login *LoginLimiter) *Service {
 	if login == nil {
 		login = NewLogin(MaxLoginAttempts, time.Minute)
 	}
-	return &Service{ingest: ingest, login: login}
+	return &Service{ingest: ingest, login: login, appCodes: NewLogin(MaxAppCodesPerHour, time.Hour)}
 }
+
+// AppCodes returns the limiter for authenticator codes, shared by all
+// clients.
+func (s *Service) AppCodes() *LoginLimiter { return s.appCodes }
 
 // Ingest returns the current ingest limiter. Callers should treat
 // the returned pointer as a read handle — mutate state via Allow,

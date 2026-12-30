@@ -177,6 +177,8 @@ func TestApplyMigrations_CreatesExpectedTables(t *testing.T) {
 		"strain",
 		"strain_lineage",
 		"streams",
+		"two_factor",
+		"two_factor_recovery_code",
 		"zones",
 	}
 	for _, name := range want {
