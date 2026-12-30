@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Isley can be installed as an app with a sharp icon on Android, iOS and desktop browsers, and opens in its own window. Browsers offer this only over HTTPS (or on localhost). If you installed it before, remove it and install it again to get the new icon. (#321)
+
 ### Changed
 
 - Dependency updates: `golang.org/x/crypto` 0.61.0 (#314),

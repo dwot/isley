@@ -1,6 +1,9 @@
 package app_test
 
 import (
+	"encoding/json"
+	"fmt"
+	"image/png"
 	"io"
 	"net/http"
 	"regexp"
@@ -64,4 +67,52 @@ func TestStaticAssets_Versioned(t *testing.T) {
 	resp = c.Get("/static/js/theme.js")
 	testutil.DrainAndClose(resp)
 	assert.Equal(t, "public, max-age=3600", resp.Header.Get("Cache-Control"), "unversioned links still revalidate")
+}
+
+// An installed Isley takes its icon from the manifest. It is public, since a
+// browser reads it on the login page, and every icon it names must exist at
+// the size it claims, or the browser falls back to scaling up the favicon.
+func TestWebManifest_Icons(t *testing.T) {
+	t.Parallel()
+	server := testutil.NewTestServer(t, testutil.NewTestDB(t))
+	c := server.NewClient(t)
+
+	resp := c.Get("/login")
+	page, err := io.ReadAll(resp.Body)
+	testutil.DrainAndClose(resp)
+	require.NoError(t, err)
+	assert.Contains(t, string(page), `<link rel="manifest" href="/manifest.webmanifest"`)
+	touch := regexp.MustCompile(`rel="apple-touch-icon" href="([^"]+)"`).FindSubmatch(page)
+	require.NotNil(t, touch, "the page links the iOS icon")
+
+	resp = c.Get("/manifest.webmanifest")
+	defer testutil.DrainAndClose(resp)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Equal(t, "application/manifest+json", resp.Header.Get("Content-Type"))
+	var manifest struct {
+		StartURL string `json:"start_url"`
+		Display  string `json:"display"`
+		Icons    []struct{ Src, Sizes, Purpose string }
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&manifest))
+	assert.Equal(t, "/", manifest.StartURL)
+	assert.Equal(t, "standalone", manifest.Display)
+
+	sizes := map[string]string{string(touch[1]): "180x180"}
+	purposes := map[string]bool{}
+	for _, icon := range manifest.Icons {
+		sizes[icon.Src] = icon.Sizes
+		purposes[icon.Purpose] = true
+	}
+	assert.Len(t, sizes, 4)
+	assert.True(t, purposes["any"] && purposes["maskable"], "a plain and a maskable icon")
+	for src, want := range sizes {
+		assert.Regexp(t, `\?v=[0-9a-f]{8}$`, src)
+		img := c.Get(src)
+		assert.Equal(t, http.StatusOK, img.StatusCode, src)
+		conf, err := png.DecodeConfig(img.Body)
+		testutil.DrainAndClose(img)
+		require.NoError(t, err, src)
+		assert.Equal(t, want, fmt.Sprintf("%dx%d", conf.Width, conf.Height), src)
+	}
 }
