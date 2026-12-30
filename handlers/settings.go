@@ -13,6 +13,7 @@ import (
 	"isley/service"
 	"isley/theme"
 	"isley/utils"
+	"slices"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -55,6 +56,20 @@ func SaveSettings(c *gin.Context) {
 		{"cannadb.base_url", settings.Cannadb.BaseURL},
 		// Empty means the system zone.
 		{"timezone", settings.Timezone},
+		{"feeding_counts_as_watering", flag(settings.FeedingCountsAsWatering)},
+	}
+	for _, limit := range [][2]string{
+		{"water_after_days", settings.WaterAfterDays},
+		{"feed_after_days", settings.FeedAfterDays},
+	} {
+		if limit[1] == "" {
+			continue
+		}
+		if !slices.Contains(service.CareDayChoices, limit[1]) {
+			apiBadRequest(c, "api_invalid_settings_payload")
+			return
+		}
+		writes = append(writes, limit)
 	}
 	if mb, err := strconv.Atoi(settings.MaxBackupSizeMB); err == nil && mb >= MinBackupSizeMB {
 		writes = append(writes, [2]string{"max_backup_size_mb", settings.MaxBackupSizeMB})
@@ -147,7 +162,11 @@ func writeSetting(q execQuerier, name, value string) error {
 func GetSettings(db *sql.DB) types.SettingsData {
 	fieldLogger := logger.Log.WithField("func", "GetSettings")
 
-	settingsData := types.SettingsData{WeightUnit: utils.WeightUnitGrams}
+	settingsData := types.SettingsData{
+		WeightUnit:     utils.WeightUnitGrams,
+		WaterAfterDays: config.DefaultWaterAfterDays,
+		FeedAfterDays:  config.DefaultFeedAfterDays,
+	}
 
 	rows, err := db.Query("SELECT * FROM settings")
 	if err != nil {
@@ -206,6 +225,16 @@ func GetSettings(db *sql.DB) types.SettingsData {
 			// Read from the config store by the page templates.
 		case "weight_unit":
 			settingsData.WeightUnit = utils.NormalizeWeightUnit(value)
+		case "water_after_days":
+			if n, err := strconv.Atoi(value); err == nil && n > 0 {
+				settingsData.WaterAfterDays = n
+			}
+		case "feed_after_days":
+			if n, err := strconv.Atoi(value); err == nil && n > 0 {
+				settingsData.FeedAfterDays = n
+			}
+		case "feeding_counts_as_watering":
+			settingsData.FeedingCountsAsWatering = value == "1"
 		default:
 			fieldLogger.WithField("name", name).Debug("Unrecognised setting skipped")
 		}
@@ -276,6 +305,9 @@ func LoadSettings(db *sql.DB, store *config.Store) {
 		{"mcp_enabled", store.SetMCPEnabled},
 		{"sensor_retention_days", store.SetSensorRetention},
 		{"cannadb.enabled", store.SetCannadbEnabled},
+		{"water_after_days", store.SetWaterAfterDays},
+		{"feed_after_days", store.SetFeedAfterDays},
+		{"feeding_counts_as_watering", store.SetFeedingCountsAsWatering},
 	}
 	for _, s := range ints {
 		if v, err := GetSetting(db, s.name); err == nil {

@@ -94,6 +94,39 @@
                     </div>
                 </div>
 
+                <!-- Watering and feeding reminders -->
+                <div class="card mb-4 shadow-sm border-start border-4 border-info">
+                    <div class="card-header bg-themed">
+                        <h2 class="h5 card-title mb-0"><i class="fa fa-bell me-2"></i>{{ .lcl.care_title }}</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3" style="max-width:420px">
+                            <div class="col-sm-6">
+                                <label for="waterAfterDays" class="form-label">{{ .lcl.dash_attn_water_after }}</label>
+                                <select class="form-select" id="waterAfterDays">
+                                    {{ range .careDays }}<option value="{{ . }}" {{ if eq . (print $.settings.WaterAfterDays) }}selected{{ end }}>{{ . }} {{ $.lcl.dash_days }}</option>
+                                    {{ end }}
+                                </select>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="feedAfterDays" class="form-label">{{ .lcl.dash_attn_feed_after }}</label>
+                                <select class="form-select" id="feedAfterDays">
+                                    {{ range .careDays }}<option value="{{ . }}" {{ if eq . (print $.settings.FeedAfterDays) }}selected{{ end }}>{{ . }} {{ $.lcl.dash_days }}</option>
+                                    {{ end }}
+                                </select>
+                            </div>
+                        </div>
+                        <small class="text-muted d-block mt-2">{{ .lcl.care_days_desc }}</small>
+
+                        <hr class="my-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="feedingCountsAsWatering" {{ if .settings.FeedingCountsAsWatering }}checked{{ end }}>
+                            <label class="form-check-label" for="feedingCountsAsWatering">{{ .lcl.care_feeding_waters }}</label>
+                        </div>
+                        <small class="text-muted d-block mt-2">{{ .lcl.care_feeding_waters_desc }}</small>
+                    </div>
+                </div>
+
                 <!-- Watering detection -->
                 <div class="card mb-4 shadow-sm border-start border-4 border-info">
                     <div class="card-header bg-themed">

@@ -24,12 +24,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Isley can be installed as an app with a sharp icon on Android, iOS and desktop browsers, and opens in its own window. Browsers offer this only over HTTPS (or on localhost). If you installed it before, remove it and install it again to get the new icon. (#321)
 - The Strains page sorts by cycle time, shortest or longest first, from the sort menu or the new table column, and the cards show it. Strains without a cycle time come last. The number is seed to harvest for autoflowers and flowering time for photoperiods, so filter by type to compare like with like. (#213)
+- Settings has the number of days after which a plant is due for water or feed (3 and 5 by default). The dashboard and the plant list both use them. A "Needs attention" widget set up earlier keeps its own days: choose "As in Settings" in the widget's settings to follow the shared ones. (#306)
+- A setting to count a feeding as a watering, for feeding with liquid: a plant fed yesterday no longer shows as needing water. Off by default. It also applies to the last watering in the API and MCP. (#306)
 
 ### Changed
 
 - Dependency updates: `golang.org/x/crypto` 0.61.0 (#314),
   `github.com/gin-contrib/sessions` 1.1.5 (#315), `github.com/pb33f/libopenapi`
   0.45.4 (#316) and `golang.org/x/image` 0.49.0 (#317).
+- The plant list marks a feeding as due on the 5th day, like the dashboard, instead of the 6th. (#306)
 - German translation: addresses the reader as "du" throughout, and uses the words German growers use (Keimung, Wachstum, Auto, Photo, Blütezeit, Testbericht). (#322)
 - The plant and strain forms are fully translated, including the search fields, the live preview and the lineage editor. (#322)
 - Page titles, the plant and strain lists, the strain page, the calendar, sensor graphs and the VPD settings are translated instead of always English. (#322)

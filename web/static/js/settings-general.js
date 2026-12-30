@@ -177,6 +177,9 @@ document.addEventListener("DOMContentLoaded", () => {
             max_backup_size_mb: document.getElementById("maxBackupSizeMB").value,
             timezone: document.getElementById("timezone").value,
             weight_unit: document.getElementById("weightUnit").value,
+            water_after_days: document.getElementById("waterAfterDays").value,
+            feed_after_days: document.getElementById("feedAfterDays").value,
+            feeding_counts_as_watering: document.getElementById("feedingCountsAsWatering").checked,
         };
 
         // Watering detection has its own endpoint; it saves with the rest.

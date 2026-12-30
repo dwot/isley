@@ -605,7 +605,8 @@ func (s *PlantService) histories(ctx context.Context, ids []int) (map[int][]Stat
 	return out, nil
 }
 
-// lastCare returns each plant's latest watering and feeding.
+// lastCare returns each plant's latest watering and feeding. A feeding is
+// also a watering when the instance is set to count it as one.
 func (s *PlantService) lastCare(ctx context.Context, ids []int) (water, feed map[int]*time.Time, err error) {
 	args, in := idArgs(ids)
 	rows, err := s.deps.DB.QueryContext(ctx, `
@@ -617,6 +618,7 @@ func (s *PlantService) lastCare(ctx context.Context, ids []int) (water, feed map
 		return nil, nil, fmt.Errorf("last watering and feeding: %w", err)
 	}
 	defer rows.Close()
+	feedingWaters := s.deps.Store.FeedingCountsAsWatering() == 1
 	water, feed = map[int]*time.Time{}, map[int]*time.Time{}
 	later := func(m map[int]*time.Time, id int, t time.Time) {
 		if cur := m[id]; cur == nil || t.After(*cur) {
@@ -633,7 +635,7 @@ func (s *PlantService) lastCare(ctx context.Context, ids []int) (water, feed map
 			return nil, nil, fmt.Errorf("scan activity date: %w", err)
 		}
 		t := s.deps.Zones.FromWall(at.Time)
-		if watering {
+		if watering || (feeding && feedingWaters) {
 			later(water, plantID, t)
 		}
 		if feeding {

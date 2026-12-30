@@ -171,6 +171,10 @@ type Settings struct {
 	MaxBackupSizeMB     string `json:"max_backup_size_mb"`
 	Timezone            string `json:"timezone"`
 	WeightUnit          string `json:"weight_unit"`
+	// Empty leaves the saved day limit as it is.
+	WaterAfterDays          string `json:"water_after_days"`
+	FeedAfterDays           string `json:"feed_after_days"`
+	FeedingCountsAsWatering bool   `json:"feeding_counts_as_watering"`
 }
 
 type ACInfinitySettings struct {
@@ -204,6 +208,10 @@ type SettingsData struct {
 	MaxBackupSizeMB     int    `json:"max_backup_size_mb"`
 	Timezone            string `json:"timezone"`
 	WeightUnit          string `json:"weight_unit"`
+
+	WaterAfterDays          int  `json:"water_after_days"`
+	FeedAfterDays           int  `json:"feed_after_days"`
+	FeedingCountsAsWatering bool `json:"feeding_counts_as_watering"`
 }
 
 type Status struct {

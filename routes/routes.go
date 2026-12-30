@@ -5,6 +5,7 @@ import (
 	"isley/handlers"
 	"isley/model"
 	"isley/scope"
+	"isley/service"
 	"isley/theme"
 	"isley/utils"
 	"net/http"
@@ -20,6 +21,8 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 			"pollInterval":    store.PollingInterval(),
 			"dashboardLayout": layout,
 			"dashboardZones":  handlers.DashboardZonesJSON(store.Zones()),
+			"waterAfterDays":  store.WaterAfterDays(),
+			"feedAfterDays":   store.FeedAfterDays(),
 		})
 	})
 	r.GET("/dashboard/layout", handlers.GetDashboardLayout)
@@ -36,6 +39,7 @@ func AddBasicRoutes(r *gin.RouterGroup, version string) {
 		page(c, version, "views/plants.html", "title_plants", gin.H{
 			"zones": store.Zones(), "strains": store.Strains(), "statuses": store.Statuses(),
 			"measurements": store.Metrics(), "breeders": store.Breeders(),
+			"waterAfterDays": store.WaterAfterDays(), "feedAfterDays": store.FeedAfterDays(),
 		})
 	})
 
@@ -307,6 +311,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 		svc := handlers.ServicesFromContext(c)
 		page(c, version, "views/settings.html", "title_settings", gin.H{
 			"settings": handlers.GetSettings(handlers.DBFromContext(c)),
+			"careDays": service.CareDayChoices,
 			"zones":    store.Zones(), "statuses": store.Statuses(), "metrics": store.Metrics(),
 			"breeders": store.Breeders(), "smokeCriteria": store.SmokeCriteria(),
 			"sensors":  handlers.GetSensors(c.Request.Context(), svc),
@@ -327,6 +332,7 @@ func AddProtectedRoutes(r *gin.RouterGroup, version string) {
 	r.GET("/sensors", func(c *gin.Context) {
 		page(c, version, "views/sensors.html", "title_sensors", gin.H{
 			"settings": handlers.GetSettings(handlers.DBFromContext(c)),
+			"careDays": service.CareDayChoices,
 			"sensors":  handlers.GetSensors(c.Request.Context(), handlers.ServicesFromContext(c)),
 			"zones":    handlers.ConfigStoreFromContext(c).Zones(),
 		})

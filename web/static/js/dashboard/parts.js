@@ -9,8 +9,8 @@
     const { t, el, statusLabel, trend, flash } = IsleyDashboard;
 
     const fmtReading = (sensor) => Number(sensor.value).toFixed(2).replace(/\.?0+$/, "") || sensor.value;
-    const waterClass = (days) => days >= 4 ? "dash-ind-alert" : days >= 3 ? "dash-ind-warn" : "dash-ind-ok";
-    const feedClass = (days) => days >= 6 ? "dash-ind-alert" : days >= 5 ? "dash-ind-warn" : "dash-ind-ok";
+    const waterClass = (days) => `dash-ind-${IsleyCare.waterLevel(days)}`;
+    const feedClass = (days) => `dash-ind-${IsleyCare.feedLevel(days)}`;
     const badgeHTML = (sensor) => {
         const tr = trend(sensor);
         return `<i class="fa-solid fa-droplet"></i> ${Number(sensor.value).toFixed(0)}${esc(sensor.unit || "")} <i class="fa-solid ${tr.icon} ${tr.cls}"></i>`;

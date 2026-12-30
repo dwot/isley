@@ -3286,7 +3286,10 @@ components:
           type: number
           description: Dry harvest weight in grams; 0 until recorded.
         last_watered_at:
-          description: The latest activity whose type counts as watering.
+          description: |
+            The latest activity whose type counts as watering. A feeding
+            counts too when the instance is set to count feedings as
+            waterings.
           oneOf:
             - $ref: "#/components/schemas/Timestamp"
             - type: "null"

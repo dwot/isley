@@ -6,6 +6,7 @@
 
 <div class="container"
      data-poll-interval="{{ .pollInterval }}"
+     data-water-after="{{ .waterAfterDays }}" data-feed-after="{{ .feedAfterDays }}"
      data-video-js-src="{{ asset "/static/vendor/video-js/video.min.js" }}"
      data-video-js-css="{{ asset "/static/vendor/video-js/video-js.min.css" }}">
     <h1 class="visually-hidden">{{ .lcl.title_dashboard }}</h1>
@@ -22,6 +23,7 @@
 
 <script src="{{ asset "/static/js/video-js-loader.js" }}"></script>
 <script src="{{ asset "/static/js/isley-calendar.js" }}"></script>
+<script src="{{ asset "/static/js/plant-care.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/core.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/parts.js" }}"></script>
 <script src="{{ asset "/static/js/dashboard/widget-summary.js" }}"></script>

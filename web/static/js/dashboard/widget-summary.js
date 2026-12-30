@@ -18,7 +18,7 @@
             plants: plants.length,
             zones: Object.keys(zones).length,
             inFlower,
-            needWater: plants.filter((p) => p.days_since_last_watering >= 3).length,
+            needWater: plants.filter((p) => IsleyCare.waterLevel(p.days_since_last_watering) !== "ok").length,
             sensors,
         };
     }
@@ -55,7 +55,7 @@
 
         if (s.needWater > 0) {
             html += card(t("dash_need_water", "Need Water"), s.needWater,
-                t("dash_last_watered", "last watered 3+ days ago"), true);
+                t("dash_last_watered", "last watered {n}+ days ago").replace("{n}", IsleyCare.waterDays), true);
         }
 
         html += card(t("dash_active_sensors", "Active Sensors"), s.sensors, "");

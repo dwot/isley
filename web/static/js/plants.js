@@ -217,11 +217,11 @@ document.addEventListener("DOMContentLoaded", () => {
                    <span class="pc-stat"><i class="fa-solid fa-clock me-1"></i>${esc(uiMessages.t('title_week', 'Week'))} ${p.current_week || "—"}</span>`;
 
             const waterInfo = (currentView === "living" && p.days_since_last_watering != null && p.days_since_last_watering >= 0)
-                ? `<span class="pc-water-indicator${p.days_since_last_watering > 2 ? " pc-water-warn" : ""}"><i class="fa-solid fa-droplet me-1"></i>${p.days_since_last_watering}d</span>`
+                ? `<span class="pc-water-indicator${IsleyCare.waterLevel(p.days_since_last_watering) !== "ok" ? " pc-water-warn" : ""}"><i class="fa-solid fa-droplet me-1"></i>${p.days_since_last_watering}d</span>`
                 : "";
 
             const feedInfo = (currentView === "living" && p.days_since_last_feeding != null && p.days_since_last_feeding >= 0)
-                ? `<span class="pc-feed-indicator${p.days_since_last_feeding > 5 ? " pc-feed-warn" : ""}"><i class="fa-solid fa-flask me-1"></i>${p.days_since_last_feeding}d</span>`
+                ? `<span class="pc-feed-indicator${IsleyCare.feedLevel(p.days_since_last_feeding) !== "ok" ? " pc-feed-warn" : ""}"><i class="fa-solid fa-flask me-1"></i>${p.days_since_last_feeding}d</span>`
                 : "";
 
             const typeBadge = p.autoflower
@@ -304,7 +304,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             const waterBadge = (currentView === "living" && p.days_since_last_watering != null && p.days_since_last_watering >= 0)
-                ? `<span class="pc-water-indicator${p.days_since_last_watering > 2 ? " pc-water-warn" : ""}" style="font-size:0.72rem;margin-left:0.5rem"><i class="fa-solid fa-droplet me-1"></i>${p.days_since_last_watering}d</span>`
+                ? `<span class="pc-water-indicator${IsleyCare.waterLevel(p.days_since_last_watering) !== "ok" ? " pc-water-warn" : ""}" style="font-size:0.72rem;margin-left:0.5rem"><i class="fa-solid fa-droplet me-1"></i>${p.days_since_last_watering}d</span>`
                 : "";
 
             let actionsHtml = "";
