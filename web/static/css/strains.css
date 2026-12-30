@@ -150,6 +150,17 @@
     color: var(--color-muted);
     font-weight: 500;
 }
+.sc-subtitle-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.sc-cycle {
+    font-size: 0.78rem;
+    color: var(--color-muted);
+    white-space: nowrap;
+}
 .sc-ext-link {
     color: var(--color-muted);
     font-size: 0.75rem;

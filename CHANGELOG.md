@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Isley can be installed as an app with a sharp icon on Android, iOS and desktop browsers, and opens in its own window. Browsers offer this only over HTTPS (or on localhost). If you installed it before, remove it and install it again to get the new icon. (#321)
+- The Strains page sorts by cycle time, shortest or longest first, from the sort menu or the new table column, and the cards show it. Strains without a cycle time come last. The number is seed to harvest for autoflowers and flowering time for photoperiods, so filter by type to compare like with like. (#213)
 
 ### Changed
 

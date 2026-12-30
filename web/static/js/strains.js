@@ -20,9 +20,10 @@ document.addEventListener("DOMContentLoaded", () => {
             breeder: { asc: "breeder-asc", desc: "breeder-desc" },
             indica:  { asc: "sativa-desc", desc: "indica-desc" },
             seeds:   { asc: "seeds-asc", desc: "seeds-desc" },
+            cycle_time: { asc: "cycle_time-asc", desc: "cycle_time-desc" },
             feminized: { asc: "feminized-asc", desc: "feminized-desc" },
         },
-        dropdownToHeader: { name: "name", breeder: "breeder", indica: "indica", sativa: { key: "indica", invert: true }, seeds: "seeds", feminized: "feminized" },
+        dropdownToHeader: { name: "name", breeder: "breeder", indica: "indica", sativa: { key: "indica", invert: true }, seeds: "seeds", cycle_time: "cycle_time", feminized: "feminized" },
         onChange: applyFilters,
     });
 
@@ -48,13 +49,27 @@ document.addEventListener("DOMContentLoaded", () => {
             applyFilters();
         } catch (e) {
             cardsContainer.innerHTML = `<p class="text-danger text-center" style="flex-basis:100%">${esc(uiMessages.t('failed_to_load_strains', 'Failed to load strains.'))}</p>`;
-            tableBody.innerHTML = `<tr><td colspan="6" class="text-danger text-center">${esc(uiMessages.t('failed_to_load_strains', 'Failed to load strains.'))}</td></tr>`;
+            tableBody.innerHTML = `<tr><td colspan="8" class="text-danger text-center">${esc(uiMessages.t('failed_to_load_strains', 'Failed to load strains.'))}</td></tr>`;
         }
     }
 
     // ----- Populate breeder dropdown -----
     function populateBreederFilter() {
         populateFilter(filterBreeder, allStrains, "breeder");
+    }
+
+    // A cycle time of 0 means "not known": null makes list.sort put it last.
+    function sortValue(s, key) {
+        if (key === "seeds") return s.seed_count;
+        if (key === "cycle_time") return s.cycle_time > 0 ? s.cycle_time : null;
+        return s[key];
+    }
+
+    // "63 days", or "" when the cycle time is not known.
+    function cycleText(s) {
+        return s.cycle_time > 0
+            ? esc(uiMessages.t('dash_n_days', '{n} days').replace('{n}', s.cycle_time))
+            : "";
     }
 
     // ----- Filter + Sort -----
@@ -80,7 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Use table header sort if active, otherwise use dropdown
         const { key, asc } = sortableTable.getSort();
-        data = list.sort(data, key, asc, (s, k) => k === "seeds" ? s.seed_count : s[k]);
+        data = list.sort(data, key, asc, sortValue);
 
         resultCount.textContent = pluralize(data.length, "strain");
 
@@ -128,6 +143,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? `<span class="sc-ext-link" data-href="${esc(s.url)}" title="${esc(uiMessages.t('strain_breeder_page', 'Breeder page'))}"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>`
                 : "";
 
+            const cycleHtml = cycleText(s)
+                ? `<span class="sc-cycle" title="${esc(uiMessages.t('cycle_time', 'Cycle Time'))}"><i class="fa-solid fa-clock me-1" aria-hidden="true"></i>${cycleText(s)}</span>`
+                : "";
+
             return `
             <div class="sc-card-link" data-href="/strain/${s.id}">
                 <div class="sc-card">
@@ -136,7 +155,10 @@ document.addEventListener("DOMContentLoaded", () => {
                             <h2 class="h5 sc-name">${esc(s.name)}</h2>
                             ${linkIcon}
                         </div>
-                        <span class="sc-breeder">${esc(s.breeder || uiMessages.t('title_unknown', 'Unknown'))}</span>
+                        <div class="sc-subtitle-row">
+                            <span class="sc-breeder">${esc(s.breeder || uiMessages.t('title_unknown', 'Unknown'))}</span>
+                            ${cycleHtml}
+                        </div>
                     </div>
                     <div class="sc-card-body">
                         ${shortDesc}
@@ -190,6 +212,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span class="st-ratio-label">${s.indica}/${s.sativa}</span>
                     </div>
                 </td>
+                <td class="text-center text-nowrap">${cycleText(s) || '<span class="text-muted">—</span>'}</td>
                 <td class="text-center">${seedBadge}</td>
             </tr>`;
         }).join("");
