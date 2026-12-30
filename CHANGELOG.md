@@ -24,11 +24,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Dependency updates: `golang.org/x/crypto` 0.61.0 (#314),
+  `github.com/gin-contrib/sessions` 1.1.5 (#315), `github.com/pb33f/libopenapi`
+  0.45.4 (#316) and `golang.org/x/image` 0.49.0 (#317).
+
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+
+- MCP: tools accept whole numbers written as `3.0` or `1e2` again for ids and
+  counts. Since 2.8.1 such a call failed with "cannot unmarshal"; fixed by
+  `github.com/modelcontextprotocol/go-sdk` 1.9.1. (#318)
 
 ### Security
 
