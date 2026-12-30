@@ -63,19 +63,7 @@ func registerProtectedRoutes(r *gin.Engine, cfg Config) {
 	protected.Use(handlers.AuthMiddleware())
 	protected.Use(handlers.ForcePasswordChangeMiddleware())
 
-	protected.GET("/change-password", func(c *gin.Context) {
-		lang := utils.GetLanguage(c)
-		translations := utils.TranslationService.GetTranslations(lang)
-		csrfToken, _ := c.Get("csrf_token")
-		c.HTML(http.StatusOK, "views/change-password.html", gin.H{
-			"lcl":             translations,
-			"languages":       utils.AvailableLanguages,
-			"currentLanguage": lang,
-			"csrfToken":       csrfToken,
-			"cspNonce":        c.GetString("cspNonce"),
-		})
-	})
-
+	protected.GET("/change-password", handlers.ShowChangePassword)
 	protected.POST("/change-password", handlers.HandleChangePassword)
 
 	protected.GET("/two-factor", handlers.ShowTwoFactor)

@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Change Password asks for the current password, so an open or stolen session is no longer enough to take over the login. The forced change at first login doesn't ask, as you have just typed it.
 - Changing the password now also signs other browsers out of the endpoints behind the web pages (settings, backups, deletes). Until now only the pages themselves checked, so an old session could still call them. (#320)
 
 ## [2.8.3] - 2026-12-11

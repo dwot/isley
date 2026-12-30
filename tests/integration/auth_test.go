@@ -3,8 +3,10 @@ package integration
 import (
 	"database/sql"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"isley/handlers"
 	"isley/ratelimit"
 	"isley/tests/testutil"
+	"isley/utils"
 )
 
 // TestAuth_Logout verifies the full session-clear contract: after
@@ -305,4 +308,73 @@ func seedHashedAPIKey(t *testing.T, db *sql.DB, hashed string) {
 	t.Helper()
 	_, err := db.Exec(`INSERT INTO api_keys (name, key_hash, scopes) VALUES ($1, $2, 'admin')`, "test key", hashed)
 	require.NoError(t, err)
+}
+
+// TestAuth_ChangePasswordNeedsCurrent: a session alone can't change the
+// password, and can't be used to guess it.
+func TestAuth_ChangePasswordNeedsCurrent(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db, testutil.WithRateLimiterService(ratelimit.NewService(
+		nil, ratelimit.NewLogin(ratelimit.MaxLoginAttempts, 10*time.Minute))))
+	testutil.SeedAdmin(t, db, "current-pw")
+	c := server.LoginAsAdmin(t, "current-pw") // attempt 1
+
+	change := func(current string) int {
+		form := url.Values{
+			"csrf_token":       {c.FetchCSRFToken("/change-password")},
+			"new_password":     {"changed-pw-1"},
+			"confirm_password": {"changed-pw-1"},
+		}
+		if current != "" {
+			form.Set("current_password", current)
+		}
+		resp := c.PostForm("/change-password", form)
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	stored := func() string {
+		hash, err := handlers.GetSetting(db, "auth_password")
+		require.NoError(t, err)
+		return hash
+	}
+
+	before := stored()
+	require.Equal(t, http.StatusUnauthorized, change(""))
+	require.Equal(t, http.StatusUnauthorized, change("wrong"))
+	require.Equal(t, before, stored())
+
+	require.Equal(t, http.StatusFound, change("current-pw"))
+	require.True(t, utils.CheckPasswordHash("changed-pw-1", stored()))
+
+	// Attempt 5 is the last one checked.
+	require.Equal(t, http.StatusUnauthorized, change("wrong"))
+	before = stored()
+	require.Equal(t, http.StatusTooManyRequests, change("changed-pw-1"))
+	require.Equal(t, before, stored())
+}
+
+// The form asks for the current password, except right after a login that
+// forces the change; and only while the setting still says so.
+func TestAuth_ChangePasswordFormAsksForCurrent(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	testutil.SeedAdminWithForceChange(t, db, "forced-pw")
+	c := server.NewClient(t)
+	resp := c.PostForm("/login", loginForm("admin", "forced-pw", c.FetchCSRFToken("/login")))
+	resp.Body.Close()
+
+	asks := func() bool {
+		resp := c.Get("/change-password")
+		defer resp.Body.Close()
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		return strings.Contains(string(body), `name="current_password"`)
+	}
+	assert.False(t, asks())
+	testutil.UpsertSetting(t, db, "force_password_change", "false")
+	assert.True(t, asks())
 }

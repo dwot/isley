@@ -12,7 +12,6 @@ import (
 
 	"isley/logger"
 	"isley/twofactor"
-	"isley/utils"
 )
 
 // pendingLoginTTL is how long a login waits for its code after the password.
@@ -173,17 +172,15 @@ func setupFields(s twofactor.Setup) gin.H {
 // confirmPassword checks the password field, so that a session left open or
 // stolen isn't enough. It renders the error itself.
 func confirmPassword(c *gin.Context) bool {
-	if !RateLimiterServiceFromContext(c).Login().Allow(c.ClientIP()) {
+	switch err := checkPassword(c, c.PostForm("password")); {
+	case errors.Is(err, errWrongPassword):
+		renderTwoFactor(c, http.StatusUnauthorized, gin.H{"Error": T(c, "two_factor_err_password")})
+		return false
+	case errors.Is(err, errTooManyLogins):
 		renderTwoFactorError(c, errTooManyCodes, nil)
 		return false
-	}
-	hash, err := GetSetting(DBFromContext(c), "auth_password")
-	if err != nil {
+	case err != nil:
 		renderTwoFactorError(c, err, nil)
-		return false
-	}
-	if !utils.CheckPasswordHash(c.PostForm("password"), hash) {
-		renderTwoFactor(c, http.StatusUnauthorized, gin.H{"Error": T(c, "two_factor_err_password")})
 		return false
 	}
 	return true

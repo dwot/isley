@@ -3,6 +3,7 @@ package handlers
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"isley/logger"
 	"isley/scope"
@@ -188,20 +189,80 @@ func HandleLogout(c *gin.Context) {
 	c.Redirect(http.StatusFound, "/login")
 }
 
+var (
+	errWrongPassword = errors.New("wrong password")
+	errTooManyLogins = errors.New("too many password attempts")
+)
+
+// checkPassword compares password with the login password. It shares the
+// login form's attempt limit, so a session can't be used to guess it.
+func checkPassword(c *gin.Context, password string) error {
+	if !RateLimiterServiceFromContext(c).Login().Allow(c.ClientIP()) {
+		return errTooManyLogins
+	}
+	hash, err := GetSetting(DBFromContext(c), "auth_password")
+	if err != nil {
+		return err
+	}
+	if !utils.CheckPasswordHash(password, hash) {
+		return errWrongPassword
+	}
+	return nil
+}
+
+// passwordChangeForced reports whether this is the forced change after a
+// login, where the current password was typed moments ago and isn't asked
+// for again. The setting has to agree with the session, whose cookie could
+// be an old one.
+func passwordChangeForced(c *gin.Context) bool {
+	if forced, _ := sessions.Default(c).Get("force_password_change").(bool); !forced {
+		return false
+	}
+	setting, _ := GetSetting(DBFromContext(c), "force_password_change")
+	return setting == "true"
+}
+
+// ShowChangePassword renders GET /change-password.
+func ShowChangePassword(c *gin.Context) {
+	renderChangePassword(c, http.StatusOK, "")
+}
+
+func renderChangePassword(c *gin.Context, status int, errMsg string) {
+	renderAuthPage(c, status, "views/change-password.html", gin.H{
+		"Error": errMsg, "askCurrent": !passwordChangeForced(c),
+	})
+}
+
 // HandleChangePassword processes the POST /change-password form submission.
 func HandleChangePassword(c *gin.Context) {
 	newPassword := c.PostForm("new_password")
 	confirmPassword := c.PostForm("confirm_password")
 
 	if newPassword != confirmPassword {
-		renderAuthPage(c, http.StatusBadRequest, "views/change-password.html", gin.H{"Error": "Passwords do not match"})
+		renderChangePassword(c, http.StatusBadRequest, "Passwords do not match")
 		return
 	}
 
 	// SECURITY: Enforce password complexity requirements
 	if errMsg := ValidatePasswordComplexity(newPassword); errMsg != "" {
-		renderAuthPage(c, http.StatusBadRequest, "views/change-password.html", gin.H{"Error": errMsg})
+		renderChangePassword(c, http.StatusBadRequest, errMsg)
 		return
+	}
+
+	// SECURITY: an open or stolen session isn't enough to take over the login.
+	if !passwordChangeForced(c) {
+		switch err := checkPassword(c, c.PostForm("current_password")); {
+		case errors.Is(err, errWrongPassword):
+			renderChangePassword(c, http.StatusUnauthorized, T(c, "current_password_wrong"))
+			return
+		case errors.Is(err, errTooManyLogins):
+			renderChangePassword(c, http.StatusTooManyRequests, T(c, "api_rate_limit_exceeded"))
+			return
+		case err != nil:
+			logger.Log.WithError(err).Error("Failed to check the current password")
+			renderChangePassword(c, http.StatusInternalServerError, T(c, "api_database_error"))
+			return
+		}
 	}
 
 	hashedPassword, _ := utils.HashPassword(newPassword)
