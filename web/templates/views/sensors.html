@@ -267,11 +267,11 @@
             <div class="modal-header">
                 <h5 class="modal-title" id="dumpACIModalLabel">{{ .lcl.aci_dump_json }}</h5>
                 <!-- Added Refresh and Copy buttons for convenience -->
-                <div class="btn-group ms-2" role="group" aria-label="ACI dump actions">
-                    <button type="button" class="btn btn-sm btn-outline-secondary btn-icon-action" id="dumpACIRefresh" title="Refresh JSON"><i class="fa-solid fa-arrows-rotate"></i></button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary btn-icon-action" id="dumpACICopy" title="Copy JSON"><i class="fa-regular fa-copy"></i></button>
+                <div class="btn-group ms-2" role="group" aria-label="{{ .lcl.aci_dump_actions }}">
+                    <button type="button" class="btn btn-sm btn-outline-secondary btn-icon-action" id="dumpACIRefresh" title="{{ .lcl.aci_dump_refresh }}"><i class="fa-solid fa-arrows-rotate"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary btn-icon-action" id="dumpACICopy" title="{{ .lcl.aci_dump_copy }}"><i class="fa-regular fa-copy"></i></button>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ .lcl.title_close }}"></button>
             </div>
             <div class="modal-body">
                 <div id="dumpACIStatus" class="mb-2"></div>

@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Update display when slider is adjusted
     pollingSlider.addEventListener("input", () => {
-        pollingValue.textContent = `${pollingSlider.value} seconds`;
+        pollingValue.textContent = `${pollingSlider.value} ${uiMessages.t("time_seconds")}`;
     });
 
     const streamGrabSlider = document.getElementById("streamGrabInterval");

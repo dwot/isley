@@ -47,8 +47,8 @@ document.addEventListener("DOMContentLoaded", () => {
             populateBreederFilter();
             applyFilters();
         } catch (e) {
-            cardsContainer.innerHTML = `<p class="text-danger text-center" style="flex-basis:100%">Failed to load strains.</p>`;
-            tableBody.innerHTML = `<tr><td colspan="6" class="text-danger text-center">Failed to load strains.</td></tr>`;
+            cardsContainer.innerHTML = `<p class="text-danger text-center" style="flex-basis:100%">${esc(uiMessages.t('failed_to_load_strains', 'Failed to load strains.'))}</p>`;
+            tableBody.innerHTML = `<tr><td colspan="6" class="text-danger text-center">${esc(uiMessages.t('failed_to_load_strains', 'Failed to load strains.'))}</td></tr>`;
         }
     }
 
@@ -97,11 +97,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function renderBadges(s) {
         const typeBadge = s.autoflower
-            ? `<span class="strain-badge-auto"><i class="fa-solid fa-bolt me-1"></i>Auto</span>`
-            : `<span class="strain-badge-photo"><i class="fa-solid fa-sun me-1"></i>Photo</span>`;
+            ? `<span class="strain-badge-auto"><i class="fa-solid fa-bolt me-1"></i>${esc(uiMessages.t('title_auto', 'Auto'))}</span>`
+            : `<span class="strain-badge-photo"><i class="fa-solid fa-sun me-1"></i>${esc(uiMessages.t('badge_photo', 'Photo'))}</span>`;
         const femBadge = s.feminized
-            ? `<span class="strain-badge-feminized"><i class="fa-solid fa-venus me-1"></i>Fem</span>`
-            : `<span class="strain-badge-regular"><i class="fa-solid fa-venus-mars me-1"></i>Reg</span>`;
+            ? `<span class="strain-badge-feminized"><i class="fa-solid fa-venus me-1"></i>${esc(uiMessages.t('badge_fem', 'Fem'))}</span>`
+            : `<span class="strain-badge-regular"><i class="fa-solid fa-venus-mars me-1"></i>${esc(uiMessages.t('badge_reg', 'Reg'))}</span>`;
         return { typeBadge, femBadge };
     }
 
@@ -110,7 +110,7 @@ document.addEventListener("DOMContentLoaded", () => {
         cardsContainer.innerHTML = data.map(s => {
             const { typeBadge, femBadge } = renderBadges(s);
 
-            const dominance = s.indica > s.sativa ? "Indica" : s.sativa > s.indica ? "Sativa" : "Hybrid";
+            const dominance = s.indica > s.sativa ? "Indica" : s.sativa > s.indica ? "Sativa" : esc(uiMessages.t('strain_hybrid', 'Hybrid'));
 
             const seedBadge = s.seed_count > 0
                 ? `<span class="badge bg-success">${s.seed_count}</span>`
@@ -125,7 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 : "";
 
             const linkIcon = s.url
-                ? `<span class="sc-ext-link" data-href="${esc(s.url)}" title="Breeder page"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>`
+                ? `<span class="sc-ext-link" data-href="${esc(s.url)}" title="${esc(uiMessages.t('strain_breeder_page', 'Breeder page'))}"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>`
                 : "";
 
             return `
@@ -136,7 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             <h2 class="h5 sc-name">${esc(s.name)}</h2>
                             ${linkIcon}
                         </div>
-                        <span class="sc-breeder">${esc(s.breeder || "Unknown")}</span>
+                        <span class="sc-breeder">${esc(s.breeder || uiMessages.t('title_unknown', 'Unknown'))}</span>
                     </div>
                     <div class="sc-card-body">
                         ${shortDesc}
@@ -238,5 +238,5 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ----- Initial load -----
-    fetchStrains(currentView);
+    uiMessages.ready.then(() => fetchStrains(currentView));
 });

@@ -4,7 +4,7 @@
 {{ template "common/header2.html" .}}
 <div class="container" data-strain-id="{{ .strain.ID }}" data-strain-name="{{ .strain.Name }}">
     <!-- Breadcrumbs -->
-    <nav aria-label="breadcrumb">
+    <nav aria-label="{{ .lcl.breadcrumb_nav }}">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="/strains">{{ .lcl.title_strains }}</a></li>
             <li class="breadcrumb-item"><a href="/strain/{{ .strain.ID }}">{{ .strain.Name }}</a></li>
@@ -18,7 +18,7 @@
         </h1>
         <div>
             <a href="/strain/{{ .strain.ID }}" class="btn btn-secondary me-2">
-                <i class="fa-solid fa-xmark me-1"></i> Cancel
+                <i class="fa-solid fa-xmark me-1"></i> {{ .lcl.cancel }}
             </a>
             <button type="button" class="btn btn-danger" id="deleteStrainButton">
                 <i class="fa-solid fa-trash me-1"></i> {{ .lcl.delete_strain }}
@@ -36,7 +36,7 @@
                 <div class="card mb-4">
                     <div class="card-body">
                         <h2 class="h5 card-title text-primary mb-3">
-                            <i class="fa-solid fa-circle-info me-1"></i> Basic Info
+                            <i class="fa-solid fa-circle-info me-1"></i> {{ .lcl.form_basic_info }}
                         </h2>
 
                         <div class="row g-3">
@@ -82,7 +82,7 @@
                 <div class="card mb-4">
                     <div class="card-body">
                         <h2 class="h5 card-title text-primary mb-3">
-                            <i class="fa-solid fa-dna me-1"></i> Genetics
+                            <i class="fa-solid fa-dna me-1"></i> {{ .lcl.form_genetics }}
                         </h2>
 
                         <div class="row g-3">
@@ -141,15 +141,15 @@
                 <div class="card mb-4">
                     <div class="card-body">
                         <h2 class="h5 card-title text-primary mb-3">
-                            <i class="fa-solid fa-sitemap me-1"></i> Lineage (Parent Strains)
+                            <i class="fa-solid fa-sitemap me-1"></i> {{ .lcl.lineage_parents_title }}
                         </h2>
-                        <div id="lineageEditor">
+                        <div id="lineageEditor" data-parent-placeholder="{{ .lcl.lineage_parent_placeholder }}" data-linked="{{ .lcl.lineage_linked }}" data-not-linked="{{ .lcl.lineage_not_linked }}">
                             <div id="lineageEntries"></div>
                             <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="addParentBtn">
-                                <i class="fa-solid fa-plus me-1"></i> Add Parent
+                                <i class="fa-solid fa-plus me-1"></i> {{ .lcl.lineage_add_parent }}
                             </button>
                         </div>
-                        <small class="text-muted d-block mt-2">Add parent strains to build a lineage tree. Type a name to search existing strains or enter a new name.</small>
+                        <small class="text-muted d-block mt-2">{{ .lcl.lineage_help }}</small>
                     </div>
                 </div>
 
@@ -161,12 +161,12 @@
                                 <i class="fa-solid fa-file-lines me-1"></i> {{ .lcl.description_txt }}
                             </h2>
                             <!-- Markdown toolbar -->
-                            <div class="btn-group btn-group-sm" role="toolbar" aria-label="Markdown formatting">
-                                <button type="button" class="btn btn-outline-secondary md-btn" title="Bold" data-md-action="wrap" data-md-before="**" data-md-after="**"><i class="fa-solid fa-bold"></i></button>
-                                <button type="button" class="btn btn-outline-secondary md-btn" title="Italic" data-md-action="wrap" data-md-before="*" data-md-after="*"><i class="fa-solid fa-italic"></i></button>
-                                <button type="button" class="btn btn-outline-secondary md-btn" title="Heading" data-md-action="prefix" data-md-prefix="### "><i class="fa-solid fa-heading"></i></button>
-                                <button type="button" class="btn btn-outline-secondary md-btn" title="Link" data-md-action="link"><i class="fa-solid fa-link"></i></button>
-                                <button type="button" class="btn btn-outline-secondary md-btn" title="List" data-md-action="prefix" data-md-prefix="- "><i class="fa-solid fa-list"></i></button>
+                            <div class="btn-group btn-group-sm" role="toolbar" aria-label="{{ .lcl.md_toolbar }}">
+                                <button type="button" class="btn btn-outline-secondary md-btn" title="{{ .lcl.md_bold }}" data-md-action="wrap" data-md-before="**" data-md-after="**"><i class="fa-solid fa-bold"></i></button>
+                                <button type="button" class="btn btn-outline-secondary md-btn" title="{{ .lcl.md_italic }}" data-md-action="wrap" data-md-before="*" data-md-after="*"><i class="fa-solid fa-italic"></i></button>
+                                <button type="button" class="btn btn-outline-secondary md-btn" title="{{ .lcl.md_heading }}" data-md-action="prefix" data-md-prefix="### "><i class="fa-solid fa-heading"></i></button>
+                                <button type="button" class="btn btn-outline-secondary md-btn" title="{{ .lcl.md_link }}" data-md-action="link"><i class="fa-solid fa-link"></i></button>
+                                <button type="button" class="btn btn-outline-secondary md-btn" title="{{ .lcl.md_list }}" data-md-action="prefix" data-md-prefix="- "><i class="fa-solid fa-list"></i></button>
                             </div>
                         </div>
                         <textarea class="form-control font-monospace" id="editStrainDescription" rows="16" style="resize: vertical;">{{ .strain.Description }}</textarea>
@@ -188,7 +188,7 @@
                 <div class="card strain-preview-card sticky-top" style="top: 1rem;">
                     <div class="card-body">
                         <h2 class="h5 card-title text-primary mb-3">
-                            <i class="fa-solid fa-eye me-1"></i> Preview
+                            <i class="fa-solid fa-eye me-1"></i> {{ .lcl.form_preview }}
                         </h2>
                         <div class="markdown-body" id="markdownPreview">
                             {{ .strain.Description | markdownify }}

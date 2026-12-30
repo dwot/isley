@@ -112,7 +112,7 @@
 
             const stopBtn = document.createElement("button");
             stopBtn.className = "dash-stream-stop";
-            stopBtn.title = "Stop stream";
+            stopBtn.title = t("dash_stream_stop", "Stop stream");
             stopBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
             stopBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
@@ -136,7 +136,7 @@
 
         thumb.tabIndex = 0;
         thumb.setAttribute("role", "button");
-        thumb.setAttribute("aria-label", `Play ${stream.name || "stream"}`);
+        thumb.setAttribute("aria-label", t("dash_stream_play", "Play {name}").replace("{name}", () => stream.name || "stream"));
         thumb.addEventListener("keydown", (e) => {
             if (e.target !== thumb) return;
             if (e.key === "Enter" || e.key === " ") {
@@ -154,7 +154,7 @@
         const div = el("div", "dash-zone-header");
         div.innerHTML = `
             <div class="dash-zone-icon"><i class="fa-solid fa-tent-arrows-down"></i></div>
-            <span class="dash-zone-name">${esc(name)}</span>
+            <span class="dash-zone-name">${esc(name === "Unassigned" ? t("dash_zone_unassigned", "Unassigned") : name)}</span>
             <div class="dash-zone-meta">
                 ${plantCount > 0 ? `<span class="dash-zone-meta-item"><i class="fa-solid fa-seedling"></i> ${plantCount} ${t("title_plants", "plants").toLowerCase()}</span>` : ""}
                 ${sensorCount > 0 ? `<span class="dash-zone-meta-item"><i class="fa-solid fa-microchip"></i> ${sensorCount} ${t("title_sensors", "sensors").toLowerCase()}</span>` : ""}

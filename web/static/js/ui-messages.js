@@ -65,7 +65,7 @@
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'btn-close btn-close-white me-2 m-auto';
-        closeBtn.ariaLabel = 'Close';
+        closeBtn.ariaLabel = t('title_close', 'Close');
         closeBtn.addEventListener('click', () => {
             toast.remove();
         });
@@ -112,7 +112,7 @@
           <div class="modal-content">
             <div class="modal-header">
               <h5 class="modal-title" id="uiConfirmTitle"></h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${esc(t('title_close', 'Close'))}"></button>
             </div>
             <div class="modal-body">
               <p id="uiConfirmMessage" class="mb-0"></p>

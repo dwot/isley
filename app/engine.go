@@ -573,7 +573,8 @@ func buildFuncMap(store *config.Store, clock chrono.Clock) template.FuncMap {
 		"upper":     strings.ToUpper,
 		"lower":     strings.ToLower,
 		"hasPrefix": strings.HasPrefix,
-		"default": func(val interface{}, def string) string {
+		// {{ .value | default "fallback" }}: a pipeline passes its value last.
+		"default": func(def string, val interface{}) string {
 			if str, ok := val.(string); ok && str != "" {
 				return str
 			}

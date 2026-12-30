@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependency updates: `golang.org/x/crypto` 0.61.0 (#314),
   `github.com/gin-contrib/sessions` 1.1.5 (#315), `github.com/pb33f/libopenapi`
   0.45.4 (#316) and `golang.org/x/image` 0.49.0 (#317).
+- German translation: addresses the reader as "du" throughout, and uses the words German growers use (Keimung, Wachstum, Auto, Photo, Blütezeit, Testbericht). (#322)
+- The plant and strain forms are fully translated, including the search fields, the live preview and the lineage editor. (#322)
+- Page titles, the plant and strain lists, the strain page, the calendar, sensor graphs and the VPD settings are translated instead of always English. (#322)
 
 ### Deprecated
 
@@ -37,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MCP: tools accept whole numbers written as `3.0` or `1e2` again for ids and
   counts. Since 2.8.1 such a call failed with "cannot unmarshal"; fixed by
   `github.com/modelcontextprotocol/go-sdk` 1.9.1. (#318)
+- The language button shows the active language. It could show EN, or the language last picked in that browser, while the page was in another one. (#322)
+- Settings: the AC Infinity password, breeder name and edit stream labels were empty in every language. (#322)
 
 ### Security
 

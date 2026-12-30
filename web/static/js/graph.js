@@ -125,7 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }));
 
                 return {
-                    label: `Sensor: ${sensorNamesCache[result.id] || 'Unknown'}`,
+                    label: `${uiMessages.t('title_sensor', 'Sensor')}: ${sensorNamesCache[result.id] || uiMessages.t('title_unknown', 'Unknown')}`,
                     data: formattedData,
                     borderColor: seriesColor(index),
                     backgroundColor: seriesColor(index),
@@ -182,12 +182,12 @@ document.addEventListener("DOMContentLoaded", () => {
                             // ticks (and the tooltip time) in the instance zone.
                             time: { unit: timeUnit },
                             afterBuildTicks: timeUnit === 'minute' ? roundMinuteTicks : undefined,
-                            title: { display: true, text: 'Date / Time', color: IsleyTheme.color('--chart-text') },
+                            title: { display: true, text: uiMessages.t('graph_axis_time', 'Date / Time'), color: IsleyTheme.color('--chart-text') },
                             ticks: { autoSkip: true, maxRotation: 0, autoSkipPadding: 10, color: IsleyTheme.color('--chart-text') },
                             grid: { color: IsleyTheme.color('--chart-grid') }
                         },
                         y: {
-                            title: { display: true, text: 'Sensor Value', color: IsleyTheme.color('--chart-text') },
+                            title: { display: true, text: uiMessages.t('graph_axis_value', 'Sensor Value'), color: IsleyTheme.color('--chart-text') },
                             ticks: { color: IsleyTheme.color('--chart-text') },
                             grid: { color: IsleyTheme.color('--chart-grid') },
                         }
@@ -222,5 +222,5 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    fetchAndRenderData('minutes=1440');
+    uiMessages.ready.then(() => fetchAndRenderData('minutes=1440'));
 });

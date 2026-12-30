@@ -8,11 +8,12 @@
     'use strict';
 
     /**
-     * Format number with pluralization
+     * "12 plants" in the page's language, from the count_<noun>_one/_many
+     * translations. Call it once uiMessages.ready has settled.
      */
-    function pluralize(count, singular, plural) {
-        plural = plural || singular + 's';
-        return count + ' ' + (count === 1 ? singular : plural);
+    function pluralize(count, noun) {
+        const key = 'count_' + noun + (count === 1 ? '_one' : '_many');
+        return uiMessages.t(key, '{n}').replace('{n}', count);
     }
 
     /**
@@ -33,7 +34,7 @@
         values.sort();
         
         const current = currentValue !== undefined ? currentValue : selectEl.value;
-        selectEl.innerHTML = '<option value="">' + (selectEl.getAttribute('data-all-label') || 'All') + '</option>';
+        selectEl.innerHTML = '<option value="">' + (selectEl.getAttribute('data-all-label') || esc(uiMessages.t('filter_all', 'All'))) + '</option>';
         values.forEach(function(v) {
             const opt = document.createElement('option');
             opt.value = v;
