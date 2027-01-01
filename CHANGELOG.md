@@ -22,6 +22,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [2.9.0] - 2027-01-01
+
+Two-factor login, a light schedule per zone, flowering type and THC/CBD on
+strains, and water and feed reminders you can adjust.
+
+**Before upgrading:**
+- **Take a backup.** On first start Isley applies migrations 032, 033 and 034.
+  To go back to 2.8.x, restore that backup: an older version won't start on
+  the newer schema.
+- **Two-factor login, the zone light schedule and counting feedings as
+  waterings are off** until you set them up.
+- **Changing the password** now asks for the current one.
+
+### Added
+
 - Isley can be installed as an app with a sharp icon on Android, iOS and desktop browsers, and opens in its own window. Browsers offer this only over HTTPS (or on localhost). If you installed it before, remove it and install it again to get the new icon. (#321)
 - The Strains page sorts by cycle time, shortest or longest first, from the sort menu or the new table column, and the cards show it. Strains without a cycle time come last. The number is seed to harvest for autoflowers and flowering time for photoperiods, so filter by type to compare like with like. (#213)
 - Settings has the number of days after which a plant is due for water or feed (3 and 5 by default). The dashboard and the plant list both use them. A "Needs attention" widget set up earlier keeps its own days: choose "As in Settings" in the widget's settings to follow the shared ones. (#306)
@@ -41,10 +66,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - German translation: addresses the reader as "du" throughout, and uses the words German growers use (Keimung, Wachstum, Auto, Photo, Blütezeit, Testbericht). (#322)
 - The plant and strain forms are fully translated, including the search fields, the live preview and the lineage editor. (#322)
 - Page titles, the plant and strain lists, the strain page, the calendar, sensor graphs and the VPD settings are translated instead of always English. (#322)
-
-### Deprecated
-
-### Removed
 
 ### Fixed
 
