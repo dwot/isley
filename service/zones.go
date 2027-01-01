@@ -20,10 +20,17 @@ import (
 type Zone struct {
 	ID   int
 	Name string
-	// LeafTempOffsetF is how much cooler leaves are than the air, in °F
-	// (a temperature difference). Non-nil turns on the zone's derived VPD
-	// sensor.
+	// LeafTempOffsetF is leaf minus air temperature, in °F (a temperature
+	// difference; negative when leaves are cooler). Non-nil turns on the
+	// zone's derived VPD sensor.
 	LeafTempOffsetF *float64
+	// LeafTempOffsetDarkF replaces LeafTempOffsetF while the lights are
+	// off. Nil means LeafTempOffsetF applies around the clock.
+	LeafTempOffsetDarkF *float64
+	// LightsOn and LightsOff are when the zone's lights switch, as "HH:MM"
+	// in the instance zone. Both are set or both nil. Off before on means
+	// the light period runs past midnight.
+	LightsOn, LightsOff *string
 	// VPDTempSensorID and VPDHumiditySensorID are the sensors VPD is
 	// computed from. Nil means the zone's first matching sensor.
 	VPDTempSensorID     *int
@@ -63,6 +70,8 @@ type Reading struct {
 type ZoneInput struct {
 	Name                string
 	LeafTempOffsetF     *float64
+	LeafTempOffsetDarkF *float64
+	LightsOn, LightsOff *string
 	VPDTempSensorID     *int
 	VPDHumiditySensorID *int
 }
@@ -71,6 +80,8 @@ type ZoneInput struct {
 type ZoneUpdate struct {
 	Name                Patch[string]
 	LeafTempOffsetF     Patch[float64]
+	LeafTempOffsetDarkF Patch[float64]
+	LightsOn, LightsOff Patch[string]
 	VPDTempSensorID     Patch[int]
 	VPDHumiditySensorID Patch[int]
 }
@@ -86,19 +97,19 @@ type ZoneService struct {
 	deps Deps
 }
 
-const zoneColumns = "id, name, leaf_temp_offset, vpd_temp_sensor_id, vpd_humidity_sensor_id, create_dt, update_dt"
+const zoneColumns = "id, name, leaf_temp_offset, leaf_temp_offset_dark, lights_on, lights_off, vpd_temp_sensor_id, vpd_humidity_sensor_id, create_dt, update_dt"
 
 func (s *ZoneService) scanZone(row interface{ Scan(...any) error }) (Zone, error) {
 	var (
 		z               Zone
-		offset          sql.NullFloat64
+		offset, dark    sql.NullFloat64
 		tempID, humidID sql.NullInt64
 		created, update chrono.Stored
 	)
-	if err := row.Scan(&z.ID, &z.Name, &offset, &tempID, &humidID, &created, &update); err != nil {
+	if err := row.Scan(&z.ID, &z.Name, &offset, &dark, &z.LightsOn, &z.LightsOff, &tempID, &humidID, &created, &update); err != nil {
 		return Zone{}, err
 	}
-	z.LeafTempOffsetF = nullFloat(offset)
+	z.LeafTempOffsetF, z.LeafTempOffsetDarkF = nullFloat(offset), nullFloat(dark)
 	z.VPDTempSensorID, z.VPDHumiditySensorID = nullInt(tempID), nullInt(humidID)
 	z.CreatedAt = s.deps.Zones.FromSystem(created.Time)
 	z.UpdatedAt = s.deps.Zones.FromSystem(update.Time)
@@ -207,9 +218,39 @@ func (s *ZoneService) FindOrCreate(ctx context.Context, name string) (Zone, erro
 	return s.Create(ctx, ZoneInput{Name: name})
 }
 
-func (s *ZoneService) validateVPD(ctx context.Context, v *Validation, offset *float64, tempID, humidID *int) error {
+// validateLights checks a zone's light schedule and dark offset.
+func validateLights(v *Validation, darkOffset *float64, on, off *string) {
+	valid := true
+	for _, f := range []struct {
+		name  string
+		value *string
+	}{{"lights_on", on}, {"lights_off", off}} {
+		if f.value == nil {
+			continue
+		}
+		if _, err := chrono.ParseTimeOfDay(*f.value); err != nil {
+			v.Add(f.name, "must be a time like 18:00")
+			valid = false
+		}
+	}
+	switch {
+	case on == nil && off != nil:
+		v.Add("lights_on", "is required with lights_off")
+	case on != nil && off == nil:
+		v.Add("lights_off", "is required with lights_on")
+	case on != nil && valid && *on == *off:
+		v.Add("lights_off", "must differ from lights_on; leave both unset if the lights never go off")
+	case on == nil && darkOffset != nil:
+		v.Add("leaf_temp_offset_dark_f", "needs lights_on and lights_off")
+	}
+}
+
+func (s *ZoneService) validateVPD(ctx context.Context, v *Validation, offset, darkOffset *float64, tempID, humidID *int) error {
 	if offset != nil && (math.IsNaN(*offset) || math.IsInf(*offset, 0)) {
 		v.Add("leaf_temp_offset_f", "must be a number")
+	}
+	if darkOffset != nil && (math.IsNaN(*darkOffset) || math.IsInf(*darkOffset, 0)) {
+		v.Add("leaf_temp_offset_dark_f", "must be a number")
 	}
 	var ids []int
 	for _, id := range []*int{tempID, humidID} {
@@ -238,7 +279,8 @@ func (s *ZoneService) Create(ctx context.Context, in ZoneInput) (Zone, error) {
 	in.Name = strings.TrimSpace(in.Name)
 	var v Validation
 	checkName(&v, "name", in.Name)
-	if err := s.validateVPD(ctx, &v, in.LeafTempOffsetF, in.VPDTempSensorID, in.VPDHumiditySensorID); err != nil {
+	validateLights(&v, in.LeafTempOffsetDarkF, in.LightsOn, in.LightsOff)
+	if err := s.validateVPD(ctx, &v, in.LeafTempOffsetF, in.LeafTempOffsetDarkF, in.VPDTempSensorID, in.VPDHumiditySensorID); err != nil {
 		return Zone{}, err
 	}
 	if err := v.Err(); err != nil {
@@ -246,9 +288,11 @@ func (s *ZoneService) Create(ctx context.Context, in ZoneInput) (Zone, error) {
 	}
 	var id int
 	err := s.deps.DB.QueryRowContext(ctx, `
-		INSERT INTO zones (name, leaf_temp_offset, vpd_temp_sensor_id, vpd_humidity_sensor_id)
-		VALUES ($1, $2, $3, $4) RETURNING id`,
-		in.Name, in.LeafTempOffsetF, in.VPDTempSensorID, in.VPDHumiditySensorID).Scan(&id)
+		INSERT INTO zones (name, leaf_temp_offset, leaf_temp_offset_dark, lights_on, lights_off,
+			vpd_temp_sensor_id, vpd_humidity_sensor_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+		in.Name, in.LeafTempOffsetF, in.LeafTempOffsetDarkF, in.LightsOn, in.LightsOff,
+		in.VPDTempSensorID, in.VPDHumiditySensorID).Scan(&id)
 	if err != nil {
 		return Zone{}, fmt.Errorf("insert zone: %w", err)
 	}
@@ -280,22 +324,34 @@ func (s *ZoneService) Update(ctx context.Context, id int, upd ZoneUpdate) (Zone,
 	if upd.LeafTempOffsetF.Set {
 		z.LeafTempOffsetF = upd.LeafTempOffsetF.Value
 	}
+	if upd.LeafTempOffsetDarkF.Set {
+		z.LeafTempOffsetDarkF = upd.LeafTempOffsetDarkF.Value
+	}
+	if upd.LightsOn.Set {
+		z.LightsOn = upd.LightsOn.Value
+	}
+	if upd.LightsOff.Set {
+		z.LightsOff = upd.LightsOff.Value
+	}
 	if upd.VPDTempSensorID.Set {
 		z.VPDTempSensorID = upd.VPDTempSensorID.Value
 	}
 	if upd.VPDHumiditySensorID.Set {
 		z.VPDHumiditySensorID = upd.VPDHumiditySensorID.Value
 	}
-	if err := s.validateVPD(ctx, &v, z.LeafTempOffsetF, z.VPDTempSensorID, z.VPDHumiditySensorID); err != nil {
+	validateLights(&v, z.LeafTempOffsetDarkF, z.LightsOn, z.LightsOff)
+	if err := s.validateVPD(ctx, &v, z.LeafTempOffsetF, z.LeafTempOffsetDarkF, z.VPDTempSensorID, z.VPDHumiditySensorID); err != nil {
 		return Zone{}, err
 	}
 	if err := v.Err(); err != nil {
 		return Zone{}, err
 	}
 	_, err = s.deps.DB.ExecContext(ctx, `
-		UPDATE zones SET name = $1, leaf_temp_offset = $2, vpd_temp_sensor_id = $3, vpd_humidity_sensor_id = $4
-		WHERE id = $5`,
-		z.Name, z.LeafTempOffsetF, z.VPDTempSensorID, z.VPDHumiditySensorID, id)
+		UPDATE zones SET name = $1, leaf_temp_offset = $2, leaf_temp_offset_dark = $3, lights_on = $4, lights_off = $5,
+			vpd_temp_sensor_id = $6, vpd_humidity_sensor_id = $7
+		WHERE id = $8`,
+		z.Name, z.LeafTempOffsetF, z.LeafTempOffsetDarkF, z.LightsOn, z.LightsOff,
+		z.VPDTempSensorID, z.VPDHumiditySensorID, id)
 	if err != nil {
 		return Zone{}, fmt.Errorf("update zone %d: %w", id, err)
 	}
@@ -358,17 +414,17 @@ func zoneNotFound(id int) error {
 
 func refreshZones(ctx context.Context, q querier, store *config.Store) error {
 	out, err := queryRows(ctx, q, "list zones",
-		"SELECT id, name, leaf_temp_offset, vpd_temp_sensor_id, vpd_humidity_sensor_id FROM zones ORDER BY id",
+		"SELECT id, name, leaf_temp_offset, leaf_temp_offset_dark, lights_on, lights_off, vpd_temp_sensor_id, vpd_humidity_sensor_id FROM zones ORDER BY id",
 		func(rows *sql.Rows) (types.Zone, error) {
 			var (
 				z               types.Zone
-				offset          sql.NullFloat64
+				offset, dark    sql.NullFloat64
 				tempID, humidID sql.NullInt64
 			)
-			if err := rows.Scan(&z.ID, &z.Name, &offset, &tempID, &humidID); err != nil {
+			if err := rows.Scan(&z.ID, &z.Name, &offset, &dark, &z.LightsOn, &z.LightsOff, &tempID, &humidID); err != nil {
 				return types.Zone{}, fmt.Errorf("scan zone: %w", err)
 			}
-			z.LeafTempOffset = nullFloat(offset)
+			z.LeafTempOffset, z.LeafTempOffsetDark = nullFloat(offset), nullFloat(dark)
 			if tempID.Valid {
 				v := uint(tempID.Int64)
 				z.VPDTempSensorID = &v

@@ -119,6 +119,32 @@ func TestPlants(t *testing.T) {
 	checkPlants(t, plantServices(t, db, service.SQLite), seedPlants(t, db))
 }
 
+// With the setting on, a feeding moves the last watering, and only forward.
+func TestPlants_FeedingCountsAsWatering(t *testing.T) {
+	t.Parallel()
+	db := testutil.NewTestDB(t)
+	sc := seedPlants(t, db)
+	store := config.NewStore()
+	store.SetTimezone("America/New_York")
+	svc := newServices(t, db, service.SQLite, store, chrono.Fixed(plantClock))
+	ctx := context.Background()
+
+	store.SetFeedingCountsAsWatering(1)
+	p, err := svc.Plants.Get(ctx, sc.growing)
+	require.NoError(t, err)
+	require.NotNil(t, p.DaysSinceWatered)
+	assert.Equal(t, 0, *p.DaysSinceWatered, "fed today")
+	assert.Equal(t, *p.LastFed, *p.LastWatered)
+
+	// Move the feeding before the last watering: the watering wins.
+	exec(t, db, "UPDATE plant_activity SET date = $1 WHERE plant_id = $2 AND activity_id = $3",
+		testutil.StoredWall("America/New_York", "2026-11-07T12:00"), sc.growing, activityID(t, db, "Feed"))
+	p, err = svc.Plants.Get(ctx, sc.growing)
+	require.NoError(t, err)
+	assert.Equal(t, 1, *p.DaysSinceWatered)
+	assert.Equal(t, 3, *p.DaysSinceFed, "feeding is unaffected by waterings")
+}
+
 func day(s string) chrono.Date {
 	d, err := chrono.ParseDate(s)
 	if err != nil {

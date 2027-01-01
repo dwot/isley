@@ -497,3 +497,81 @@ func TestStrainHTTP_Feminized(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	assert.True(t, feminized(reg))
 }
+
+// TestStrainHTTP_Genetics: the strain form sets flowering type, THC and CBD,
+// and the pages show them. A client from before those fields sends
+// autoflower only, and its edits keep what it doesn't know about.
+func TestStrainHTTP_Genetics(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+	const apiKey = "strain-genetics-key"
+	testutil.SeedAPIKey(t, db, apiKey)
+	breeder := testutil.SeedBreeder(t, db, "Genetics Breeder")
+	id := testutil.SeedStrain(t, db, breeder, "Subject")
+	testutil.SeedAdmin(t, db, "genetics-pw")
+	c := server.LoginAsAdmin(t, "genetics-pw")
+	api := server.NewClient(t)
+	path := "/strains/" + strconv.Itoa(id)
+
+	save := func(want int, extra map[string]interface{}) {
+		t.Helper()
+		body := map[string]interface{}{"name": "Subject", "breeder_id": breeder, "indica": 50, "sativa": 50, "seed_count": 1}
+		for k, v := range extra {
+			body[k] = v
+		}
+		resp, err := api.Do(testutil.APIReq(t, http.MethodPut, api.BaseURL+path, apiKey, testutil.JSONBody(t, body), "application/json"))
+		require.NoError(t, err)
+		testutil.DrainAndClose(resp)
+		require.Equal(t, want, resp.StatusCode)
+	}
+	type genetics struct {
+		FloweringType string   `json:"flowering_type"`
+		Autoflower    bool     `json:"autoflower"`
+		ThcMin        *float64 `json:"thc_min"`
+		ThcMax        *float64 `json:"thc_max"`
+		CbdMin        *float64 `json:"cbd_min"`
+		CbdMax        *float64 `json:"cbd_max"`
+	}
+	get := func() genetics {
+		t.Helper()
+		resp := c.Get(path)
+		defer testutil.DrainAndClose(resp)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		var g genetics
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&g))
+		return g
+	}
+	page := func(path string) string {
+		t.Helper()
+		resp := c.Get(path)
+		defer testutil.DrainAndClose(resp)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		b, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+		return string(b)
+	}
+	p := func(f float64) *float64 { return &f }
+
+	save(http.StatusOK, map[string]interface{}{"flowering_type": "fast", "thc_min": 18.5, "thc_max": 24, "cbd_min": 0, "cbd_max": nil})
+	want := genetics{FloweringType: "fast", ThcMin: p(18.5), ThcMax: p(24), CbdMin: p(0)}
+	assert.Equal(t, want, get())
+
+	view := page("/strain/" + strconv.Itoa(id))
+	assert.Contains(t, view, "strain-badge-fast")
+	assert.Contains(t, view, "18.5–24%")
+	assert.Contains(t, view, `<span class="strain-info-value">0%</span>`)
+	edit := page("/strain/" + strconv.Itoa(id) + "/edit")
+	assert.Contains(t, edit, `<option value="fast" selected>`)
+	assert.Regexp(t, `id="editThcMin"[^>]* value="18.5"`, edit)
+	assert.Regexp(t, `id="editCbdMin"[^>]* value="0"`, edit)
+	assert.Regexp(t, `id="editCbdMax"[^>]* value=""`, edit)
+
+	save(http.StatusOK, map[string]interface{}{"autoflower": false})
+	assert.Equal(t, want, get(), "an older client's edit keeps the rest")
+	save(http.StatusBadRequest, map[string]interface{}{"flowering_type": "fast", "thc_min": 30})
+	save(http.StatusOK, map[string]interface{}{"flowering_type": "auto", "thc_min": nil, "thc_max": nil, "cbd_min": nil})
+	assert.Equal(t, genetics{FloweringType: "auto", Autoflower: true}, get())
+	assert.NotContains(t, page("/strain/"+strconv.Itoa(id)), "THC</span>")
+}

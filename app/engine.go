@@ -573,7 +573,8 @@ func buildFuncMap(store *config.Store, clock chrono.Clock) template.FuncMap {
 		"upper":     strings.ToUpper,
 		"lower":     strings.ToLower,
 		"hasPrefix": strings.HasPrefix,
-		"default": func(val interface{}, def string) string {
+		// {{ .value | default "fallback" }}: a pipeline passes its value last.
+		"default": func(def string, val interface{}) string {
 			if str, ok := val.(string); ok && str != "" {
 				return str
 			}
@@ -707,6 +708,36 @@ func serveEmbeddedAsset(assets fs.FS, root string) gin.HandlerFunc {
 	}
 }
 
+// serveWebManifest describes Isley to a browser that installs it as an app:
+// its name, its icons and that it opens in its own window. The icons are
+// linked by content hash, so an installed app notices when one changes.
+func serveWebManifest(assets fs.FS) gin.HandlerFunc {
+	asset := assetURL(assets)
+	icon := func(file, size, purpose string) gin.H {
+		return gin.H{"src": asset("/static/img/" + file), "sizes": size, "type": "image/png", "purpose": purpose}
+	}
+	manifest := gin.H{
+		"id":               "/",
+		"name":             "Isley",
+		"short_name":       "Isley",
+		"start_url":        "/",
+		"scope":            "/",
+		"display":          "standalone",
+		"background_color": "#1c2126", // the icon's tile, behind it on the splash screen
+		"icons": []gin.H{
+			icon("icon-192.png", "192x192", "any"),
+			icon("icon-512.png", "512x512", "any"),
+			icon("icon-maskable-512.png", "512x512", "maskable"),
+		},
+	}
+	return func(c *gin.Context) {
+		h := c.Writer.Header()
+		h.Set("Content-Type", "application/manifest+json")
+		h.Set("Cache-Control", "no-cache")
+		c.JSON(http.StatusOK, manifest)
+	}
+}
+
 const userThemesPath = "/themes/user.css"
 
 // registerThemeRoutes serves what installed themes need on a page: one
@@ -751,7 +782,8 @@ func registerThemeRoutes(r *gin.Engine, themes *theme.Registry) {
 	})
 }
 
-// registerStaticRoutes wires up /static/, /fonts/, /uploads, and /favicon.ico.
+// registerStaticRoutes wires up /static/, /fonts/, /uploads, /favicon.ico
+// and /manifest.webmanifest.
 // Uploads remain on the live filesystem (./uploads); everything else comes
 // from cfg.Assets.
 func registerStaticRoutes(r *gin.Engine, assets fs.FS) {
@@ -768,4 +800,6 @@ func registerStaticRoutes(r *gin.Engine, assets fs.FS) {
 		}
 		c.Data(http.StatusOK, "image/x-icon", data)
 	})
+
+	r.GET("/manifest.webmanifest", serveWebManifest(assets))
 }

@@ -1,6 +1,6 @@
 /*
  * dashboard/widget-attention.js — what needs doing: plants not watered or
- * fed for the chosen number of days, and plants whose estimated harvest
+ * fed for the number of days in Settings (or the widget's own), and plants whose estimated harvest
  * is within a week or already past. Most urgent first; redrawn from the
  * dashboard's plant data after every poll.
  */
@@ -12,7 +12,11 @@
 
     const HARVEST_SOON_DAYS = 7;
     const DAY_CHOICES = ["1", "2", "3", "4", "5", "6", "7", "10", "14"];
-    const dayOptions = DAY_CHOICES.map((n) => ({ value: n, label: () => t("dash_n_days", "{n} days").replace("{n}", n) }));
+    // The first choice, saved as nothing, follows the limit in Settings.
+    const dayOptions = (shared) => [
+        { value: "", label: () => t("dash_attn_days_shared", "As in Settings ({n} days)").replace("{n}", shared) },
+        ...DAY_CHOICES.map((n) => ({ value: n, label: () => t("dash_n_days", "{n} days").replace("{n}", n) })),
+    ];
 
     // The estimated harvest day, or null (Go's zero time means unknown).
     function harvestDay(p) {
@@ -65,15 +69,15 @@
         icon: "fa-bell",
         settings: [
             { key: "zone_id", kind: "zone", anyLabel: () => t("dash_all_zones", "All zones") },
-            { key: "water_days", kind: "select", label: () => t("dash_attn_water_after", "Water after"), fallback: "3", options: dayOptions },
-            { key: "feed_days", kind: "select", label: () => t("dash_attn_feed_after", "Feed after"), fallback: "5", options: dayOptions },
+            { key: "water_days", kind: "select", label: () => t("dash_attn_water_after", "Water after"), fallback: "", options: dayOptions(IsleyCare.waterDays) },
+            { key: "feed_days", kind: "select", label: () => t("dash_attn_feed_after", "Feed after"), fallback: "", options: dayOptions(IsleyCare.feedDays) },
         ],
         hideWhenEmpty: true,
         create(widgetEl, config, data) {
             const settings = config.settings || {};
             const zone = D.zoneName(settings.zone_id);
-            const waterDays = Number(DAY_CHOICES.includes(settings.water_days) ? settings.water_days : 3);
-            const feedDays = Number(DAY_CHOICES.includes(settings.feed_days) ? settings.feed_days : 5);
+            const waterDays = Number(DAY_CHOICES.includes(settings.water_days) ? settings.water_days : IsleyCare.waterDays);
+            const feedDays = Number(DAY_CHOICES.includes(settings.feed_days) ? settings.feed_days : IsleyCare.feedDays);
 
             const wrap = el("div", "dash-attention-widget");
             wrap.appendChild(P.groupHeader("fa-bell", t("dash_widget_attention", "Needs attention") + (zone ? ` · ${zone}` : ""),

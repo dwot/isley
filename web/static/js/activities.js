@@ -83,7 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
             shown = data.entries || [];
             currentPage = data.page || 1;
             pager.set(data.total || 0, currentPage);
-            resultCount.textContent = pluralize(data.total || 0, "activity", "activities");
+            resultCount.textContent = pluralize(data.total || 0, "activity");
             emptyState.style.display = shown.length ? "none" : "flex";
             renderTable(shown);
         } catch (e) {

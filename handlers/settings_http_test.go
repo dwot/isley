@@ -24,6 +24,7 @@ package handlers_test
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"image"
 	"image/png"
@@ -37,6 +38,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"isley/config"
+	"isley/handlers"
 	"isley/tests/testutil"
 )
 
@@ -129,6 +132,58 @@ func TestSettingsHTTP_SaveSettings_HappyPath(t *testing.T) {
 		require.NoErrorf(t, err, "setting %q must be persisted", k)
 		assert.NotEmptyf(t, v, "setting %q should not be empty after save", k)
 	}
+}
+
+// The day limits and the feeding switch reach the pages that use them; a
+// save without the limits keeps them, and a bad one saves nothing.
+func TestSettingsHTTP_SaveSettings_PlantCare(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	store := config.NewStore()
+	server := testutil.NewTestServer(t, db, testutil.WithConfigStore(store), testutil.WithGuestMode())
+
+	const apiKey = "save-care-key"
+	testutil.SeedAPIKey(t, db, apiKey)
+	c := server.NewClient(t)
+
+	save := func(body map[string]interface{}) int {
+		resp, err := c.Do(testutil.APIReq(t, http.MethodPost, c.BaseURL+"/settings", apiKey, testutil.JSONBody(t, body), "application/json"))
+		require.NoError(t, err)
+		defer testutil.DrainAndClose(resp)
+		return resp.StatusCode
+	}
+	assertPages := func(want string) {
+		t.Helper()
+		for _, path := range []string{"/", "/plants"} {
+			resp := c.Get(path)
+			page, err := io.ReadAll(resp.Body)
+			testutil.DrainAndClose(resp)
+			require.NoError(t, err)
+			assert.Contains(t, string(page), want, path)
+		}
+	}
+
+	assertPages(`data-water-after="3" data-feed-after="5"`)
+
+	require.Equal(t, http.StatusOK, save(map[string]interface{}{
+		"water_after_days": "2", "feed_after_days": "7", "feeding_counts_as_watering": true,
+	}))
+	assertPages(`data-water-after="2" data-feed-after="7"`)
+	assert.Equal(t, 1, store.FeedingCountsAsWatering())
+	got := handlers.GetSettings(db)
+	assert.Equal(t, 2, got.WaterAfterDays)
+	assert.Equal(t, 7, got.FeedAfterDays)
+	assert.True(t, got.FeedingCountsAsWatering)
+
+	for _, bad := range []string{"0", "-1", "8", "soon"} {
+		assert.Equal(t, http.StatusBadRequest, save(map[string]interface{}{"water_after_days": bad}), bad)
+	}
+	assert.Equal(t, 1, store.FeedingCountsAsWatering(), "a rejected save changes nothing")
+
+	require.Equal(t, http.StatusOK, save(map[string]interface{}{}))
+	assertPages(`data-water-after="2" data-feed-after="7"`)
+	assert.Equal(t, 0, store.FeedingCountsAsWatering())
 }
 
 func TestSettingsHTTP_SaveSettings_RejectsMalformedJSON(t *testing.T) {
@@ -298,6 +353,43 @@ func TestSettingsHTTP_UpdateZone_HappyPath(t *testing.T) {
 	var name string
 	require.NoError(t, db.QueryRow(`SELECT name FROM zones WHERE id = $1`, zoneID).Scan(&name))
 	assert.Equal(t, "New", name)
+}
+
+// The settings form sends every field, and null clears one.
+func TestSettingsHTTP_UpdateZone_Lights(t *testing.T) {
+	t.Parallel()
+
+	db := testutil.NewTestDB(t)
+	server := testutil.NewTestServer(t, db)
+
+	const apiKey = "updzone-lights-key"
+	testutil.SeedAPIKey(t, db, apiKey)
+	zoneID := testutil.SeedZone(t, db, "Tent")
+
+	c := server.NewClient(t)
+	put := func(body map[string]any) int {
+		body["zone_name"] = "Tent"
+		resp, err := c.Do(testutil.APIReq(t, http.MethodPut, c.BaseURL+"/zones/"+strconv.Itoa(zoneID), apiKey, testutil.JSONBody(t, body), "application/json"))
+		require.NoError(t, err)
+		defer testutil.DrainAndClose(resp)
+		return resp.StatusCode
+	}
+	stored := func() (on, off sql.NullString, dark sql.NullFloat64) {
+		require.NoError(t, db.QueryRow(`SELECT lights_on, lights_off, leaf_temp_offset_dark FROM zones WHERE id = $1`, zoneID).Scan(&on, &off, &dark))
+		return on, off, dark
+	}
+
+	require.Equal(t, http.StatusOK, put(map[string]any{"lights_on": "18:00", "lights_off": "12:00", "leaf_temp_offset_dark": 0}))
+	on, off, dark := stored()
+	assert.Equal(t, "18:00", on.String)
+	assert.Equal(t, "12:00", off.String)
+	assert.True(t, dark.Valid, "0 is an offset, not unset")
+
+	assert.Equal(t, http.StatusBadRequest, put(map[string]any{"lights_on": "18:00", "lights_off": nil}))
+
+	require.Equal(t, http.StatusOK, put(map[string]any{"lights_on": nil, "lights_off": nil, "leaf_temp_offset_dark": nil}))
+	on, off, dark = stored()
+	assert.False(t, on.Valid || off.Valid || dark.Valid)
 }
 
 func TestSettingsHTTP_UpdateZone_RejectsBlankName(t *testing.T) {

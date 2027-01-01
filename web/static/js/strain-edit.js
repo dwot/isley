@@ -32,6 +32,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // A THC or CBD box: its number, or null when it is empty.
+    function percent(id) {
+        const value = document.getElementById(id).value;
+        return value === "" ? null : Number(value);
+    }
+
     // --- Markdown live preview ---
     IsleyMarkdown.attachPreview(descriptionTextarea, markdownPreview);
 
@@ -47,12 +53,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 new_breeder: editBreederSelect.value === "new" ? document.getElementById("editNewBreederName").value : null,
                 indica: parseInt(editIndicaSativaSlider.value, 10),
                 sativa: 100 - parseInt(editIndicaSativaSlider.value, 10),
-                autoflower: document.getElementById("editAutoflower").value === "true",
+                flowering_type: document.getElementById("editFloweringType").value,
                 feminized: document.getElementById("editFeminized").value === "true",
                 seed_count: parseInt(document.getElementById("editSeedCount").value, 10),
                 description: descriptionTextarea.value,
                 short_desc: document.getElementById("editStrainShortDescription").value,
                 cycle_time: parseInt(document.getElementById("editCycleTime").value, 10),
+                thc_min: percent("editThcMin"),
+                thc_max: percent("editThcMax"),
+                cbd_min: percent("editCbdMin"),
+                cbd_max: percent("editCbdMax"),
                 url: document.getElementById("editUrl").value
             };
 

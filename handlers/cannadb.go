@@ -171,11 +171,38 @@ func mapCannadbStrain(rec *cannadb.Record, val *cannadb.StrainValue) service.Can
 		SativaPct:        sativa,
 		Autoflower:       val.Autoflower,
 		CycleTimeDays:    cycleTime,
+		THC:              cannadbPercent(val.THCRange),
+		CBD:              cannadbPercent(val.CBDRange),
 		ShortDescription: val.ShortDescription,
 		Description:      val.Description, // markdown, stored raw
 		URL:              val.SourceURL,
 		ParentNames:      val.ParentNames,
 	}
+}
+
+// cannadbPercent converts a cannabinoid range from hundredths of a percent.
+// Anyone can publish a record, so a range that makes no sense is dropped
+// rather than failing the import.
+func cannadbPercent(r *cannadb.Range) service.PercentRange {
+	if r == nil {
+		return service.PercentRange{}
+	}
+	for _, n := range []*int{r.Min, r.Max} {
+		if n != nil && (*n < 0 || *n > 10000) {
+			return service.PercentRange{}
+		}
+	}
+	if r.Min != nil && r.Max != nil && *r.Min > *r.Max {
+		return service.PercentRange{}
+	}
+	percent := func(n *int) *float64 {
+		if n == nil {
+			return nil
+		}
+		p := float64(*n) / 100
+		return &p
+	}
+	return service.PercentRange{Min: percent(r.Min), Max: percent(r.Max)}
 }
 
 // cannadbBreeder resolves the strain's breeder: its full record when the

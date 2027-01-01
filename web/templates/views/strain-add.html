@@ -4,7 +4,7 @@
 {{ template "common/header2.html" .}}
 <div class="container">
     <!-- Breadcrumbs -->
-    <nav aria-label="breadcrumb">
+    <nav aria-label="{{ .lcl.breadcrumb_nav }}">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="/strains">{{ .lcl.title_strains }}</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ .lcl.add_strain }}</li>
@@ -16,7 +16,7 @@
             <i class="fa-solid fa-plus me-2"></i>{{ .lcl.add_strain }}
         </h1>
         <a href="/strains" class="btn btn-secondary">
-            <i class="fa-solid fa-xmark me-1"></i> Cancel
+            <i class="fa-solid fa-xmark me-1"></i> {{ .lcl.cancel }}
         </a>
     </div>
 
@@ -28,7 +28,7 @@
                 <div class="card mb-4">
                     <div class="card-body">
                         <h2 class="h5 card-title text-primary mb-3">
-                            <i class="fa-solid fa-circle-info me-1"></i> Basic Info
+                            <i class="fa-solid fa-circle-info me-1"></i> {{ .lcl.form_basic_info }}
                         </h2>
 
                         <div class="row g-3">
@@ -42,7 +42,7 @@
                             <div class="col-md-6">
                                 <label for="editBreederSelect" class="form-label required">{{ .lcl.breeder }}</label>
                                 <select class="form-select" id="editBreederSelect" required>
-                                    <option value="" disabled selected>Select breeder...</option>
+                                    <option value="" disabled selected>{{ .lcl.select_breeder }}</option>
                                     {{ range .breeders }}
                                     <option value="{{ .ID }}">{{ .Name }}</option>
                                     {{ end }}
@@ -75,7 +75,7 @@
                 <div class="card mb-4">
                     <div class="card-body">
                         <h2 class="h5 card-title text-primary mb-3">
-                            <i class="fa-solid fa-dna me-1"></i> Genetics
+                            <i class="fa-solid fa-dna me-1"></i> {{ .lcl.form_genetics }}
                         </h2>
 
                         <div class="row g-3">
@@ -93,12 +93,13 @@
                                 </div>
                             </div>
 
-                            <!-- Autoflower -->
+                            <!-- Flowering type -->
                             <div class="col-md-6">
-                                <label for="editAutoflower" class="form-label required">{{ .lcl.autoflower }}</label>
-                                <select class="form-select" id="editAutoflower" required>
-                                    <option value="true">{{ .lcl.yes }}</option>
-                                    <option value="false" selected>{{ .lcl.no }}</option>
+                                <label for="editFloweringType" class="form-label required">{{ .lcl.flowering_type }}</label>
+                                <select class="form-select" id="editFloweringType" required>
+                                    <option value="photoperiod" selected>{{ .lcl.photoperiod }}</option>
+                                    <option value="fast">{{ .lcl.fast_flowering }}</option>
+                                    <option value="auto">{{ .lcl.autoflower }}</option>
                                 </select>
                             </div>
 
@@ -109,6 +110,32 @@
                                     <option value="true" selected>{{ .lcl.yes }}</option>
                                     <option value="false">{{ .lcl.no }}</option>
                                 </select>
+                            </div>
+
+                            <!-- THC -->
+                            <div class="col-md-6">
+                                <label for="editThcMin" class="form-label">THC</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="editThcMin" min="0" max="100" step="0.01" placeholder="{{ .lcl.range_min }}" aria-label="THC {{ .lcl.range_min }}">
+                                    <span class="input-group-text">–</span>
+                                    <input type="number" class="form-control" id="editThcMax" min="0" max="100" step="0.01" placeholder="{{ .lcl.range_max }}" aria-label="THC {{ .lcl.range_max }}">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+
+                            <!-- CBD -->
+                            <div class="col-md-6">
+                                <label for="editCbdMin" class="form-label">CBD</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="editCbdMin" min="0" max="100" step="0.01" placeholder="{{ .lcl.range_min }}" aria-label="CBD {{ .lcl.range_min }}">
+                                    <span class="input-group-text">–</span>
+                                    <input type="number" class="form-control" id="editCbdMax" min="0" max="100" step="0.01" placeholder="{{ .lcl.range_max }}" aria-label="CBD {{ .lcl.range_max }}">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+
+                            <div class="col-12 mt-1">
+                                <small class="text-muted">{{ .lcl.cannabinoid_help }}</small>
                             </div>
 
                             <!-- Cycle Time -->
@@ -138,12 +165,12 @@
                                 <i class="fa-solid fa-file-lines me-1"></i> {{ .lcl.description_txt }}
                             </h2>
                             <!-- Markdown toolbar -->
-                            <div class="btn-group btn-group-sm" role="toolbar" aria-label="Markdown formatting">
-                                <button type="button" class="btn btn-outline-secondary md-btn" title="Bold" data-md-action="wrap" data-md-before="**" data-md-after="**"><i class="fa-solid fa-bold"></i></button>
-                                <button type="button" class="btn btn-outline-secondary md-btn" title="Italic" data-md-action="wrap" data-md-before="*" data-md-after="*"><i class="fa-solid fa-italic"></i></button>
-                                <button type="button" class="btn btn-outline-secondary md-btn" title="Heading" data-md-action="prefix" data-md-prefix="### "><i class="fa-solid fa-heading"></i></button>
-                                <button type="button" class="btn btn-outline-secondary md-btn" title="Link" data-md-action="link"><i class="fa-solid fa-link"></i></button>
-                                <button type="button" class="btn btn-outline-secondary md-btn" title="List" data-md-action="prefix" data-md-prefix="- "><i class="fa-solid fa-list"></i></button>
+                            <div class="btn-group btn-group-sm" role="toolbar" aria-label="{{ .lcl.md_toolbar }}">
+                                <button type="button" class="btn btn-outline-secondary md-btn" title="{{ .lcl.md_bold }}" data-md-action="wrap" data-md-before="**" data-md-after="**"><i class="fa-solid fa-bold"></i></button>
+                                <button type="button" class="btn btn-outline-secondary md-btn" title="{{ .lcl.md_italic }}" data-md-action="wrap" data-md-before="*" data-md-after="*"><i class="fa-solid fa-italic"></i></button>
+                                <button type="button" class="btn btn-outline-secondary md-btn" title="{{ .lcl.md_heading }}" data-md-action="prefix" data-md-prefix="### "><i class="fa-solid fa-heading"></i></button>
+                                <button type="button" class="btn btn-outline-secondary md-btn" title="{{ .lcl.md_link }}" data-md-action="link"><i class="fa-solid fa-link"></i></button>
+                                <button type="button" class="btn btn-outline-secondary md-btn" title="{{ .lcl.md_list }}" data-md-action="prefix" data-md-prefix="- "><i class="fa-solid fa-list"></i></button>
                             </div>
                         </div>
                         <textarea class="form-control font-monospace" id="editStrainDescription" rows="16" style="resize: vertical;"></textarea>
@@ -165,7 +192,7 @@
                 <div class="card strain-preview-card sticky-top" style="top: 1rem;">
                     <div class="card-body">
                         <h2 class="h5 card-title text-primary mb-3">
-                            <i class="fa-solid fa-eye me-1"></i> Preview
+                            <i class="fa-solid fa-eye me-1"></i> {{ .lcl.form_preview }}
                         </h2>
                         <div class="markdown-body" id="markdownPreview">
                         </div>

@@ -29,6 +29,7 @@
 
     const t = (key, fallback) => window.uiMessages ? uiMessages.t(key, fallback) : fallback;
     const lang = () => document.documentElement.lang || "en";
+    const stageLabel = (status) => t(`${String(status).toLowerCase()}_label`, status);
 
     // Day arithmetic on "YYYY-MM-DD", in UTC so no daylight-saving shift
     // can move a day.
@@ -293,7 +294,7 @@
             events.filter((ev) => ev.kind === "suggestion").forEach((ev) =>
                 chips.push(`<span class="cal-chip cal-chip--suggestion">${marker(ev)}<span class="cal-chip-text">${esc(kindLabel("suggestion"))} · ${esc(ev.plant_name)}</span></span>`));
             events.filter((ev) => ev.kind === "harvest" || ev.kind === "status").forEach((ev) =>
-                chips.push(`<span class="cal-chip">${marker(ev)}<span class="cal-chip-text">${esc(ev.status)} · ${esc(ev.plant_name)}</span></span>`));
+                chips.push(`<span class="cal-chip">${marker(ev)}<span class="cal-chip-text">${esc(stageLabel(ev.status))} · ${esc(ev.plant_name)}</span></span>`));
             const max = 3;
             if (chips.length <= max + 1) return chips.join("");
             return chips.slice(0, max).join("") +
@@ -337,9 +338,9 @@
                         what = esc(ev.activity.activity_name);
                         if (ev.activity.note) detail = `<div class="cal-day-note">${esc(ev.activity.note)}</div>`;
                     } else if (ev.kind === "status") {
-                        what = esc(ev.status);
+                        what = esc(stageLabel(ev.status));
                     } else if (ev.kind === "harvest") {
-                        what = `${esc(kindLabel("harvest"))} <span class="text-muted">(${esc(ev.status)})</span>`;
+                        what = `${esc(kindLabel("harvest"))} <span class="text-muted">(${esc(stageLabel(ev.status))})</span>`;
                     } else if (ev.kind === "suggestion") {
                         const sg = ev.suggestion;
                         what = esc(kindLabel("suggestion"));

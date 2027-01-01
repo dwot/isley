@@ -46,9 +46,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const zoneForm = document.getElementById("editZoneForm");
     const deleteZoneButton = document.getElementById("deleteZone");
 
-    // The leaf offset is stored in °F. It is a temperature difference, so
-    // converting it is a pure 5/9 scale with no 32 shift.
+    // Leaf offsets are stored in °F. They are temperature differences, so
+    // converting one is a pure 5/9 scale with no 32 shift. Both fields share
+    // the unit picker.
     const offsetInput = document.getElementById("editZoneLeafOffset");
+    const darkOffsetInput = document.getElementById("editZoneLeafOffsetDark");
+    const lightsOnInput = document.getElementById("editZoneLightsOn");
+    const lightsOffInput = document.getElementById("editZoneLightsOff");
     const offsetUnit = document.getElementById("editZoneLeafOffsetUnit");
     const roundTenth = v => Math.round(v * 10) / 10;
     const offsetForDisplay = f => offsetUnit.value === 'C' ? roundTenth(f * 5 / 9) : f;
@@ -69,27 +73,42 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // The exact stored °F value is kept until the user types, so switching
     // units back and forth never rounds a value nobody edited.
-    offsetInput.addEventListener('input', () => { delete offsetInput.dataset.offsetF; });
+    const offsetInputs = [offsetInput, darkOffsetInput];
+    offsetInputs.forEach(input => {
+        input.addEventListener('input', () => { delete input.dataset.offsetF; });
+    });
     offsetUnit.addEventListener('change', () => {
-        if ('offsetF' in offsetInput.dataset) {
-            offsetInput.value = offsetForDisplay(parseFloat(offsetInput.dataset.offsetF));
-        } else if (offsetInput.value !== '') {
-            const v = parseFloat(offsetInput.value);
-            offsetInput.value = roundTenth(offsetUnit.value === 'C' ? v * 5 / 9 : v * 9 / 5);
-        }
+        offsetInputs.forEach(input => {
+            if ('offsetF' in input.dataset) {
+                input.value = offsetForDisplay(parseFloat(input.dataset.offsetF));
+            } else if (input.value !== '') {
+                const v = parseFloat(input.value);
+                input.value = roundTenth(offsetUnit.value === 'C' ? v * 5 / 9 : v * 9 / 5);
+            }
+        });
         try { localStorage.setItem('isley.leafOffsetUnit', offsetUnit.value); } catch (_) {}
     });
 
-    function offsetForSave() {
-        if (offsetInput.value === '') return null;
-        if ('offsetF' in offsetInput.dataset) return parseFloat(offsetInput.dataset.offsetF);
-        const v = parseFloat(offsetInput.value);
+    function showOffset(input, offsetF) {
+        if (offsetF != null) {
+            input.dataset.offsetF = offsetF;
+            input.value = offsetForDisplay(offsetF);
+        } else {
+            delete input.dataset.offsetF;
+            input.value = '';
+        }
+    }
+
+    function offsetForSave(input) {
+        if (input.value === '') return null;
+        if ('offsetF' in input.dataset) return parseFloat(input.dataset.offsetF);
+        const v = parseFloat(input.value);
         return offsetUnit.value === 'C' ? Math.round(v * 9 / 5 * 100) / 100 : v;
     }
 
     function populateVpdSensorSelect(selectEl, zoneId, selectedId) {
         const sensors = window._vpdSensors || [];
-        selectEl.innerHTML = '<option value="">— none —</option>';
+        selectEl.innerHTML = '<option value="">' + esc(uiMessages.t('vpd_no_sensor', '— none —')) + '</option>';
         sensors.forEach(function(s) {
             if (s.source === 'derived') return; // skip derived sensors as VPD inputs
             if (s.zone_id === zoneId) {
@@ -110,13 +129,10 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("editZoneName").value = zoneData.name;
 
             offsetUnit.value = preferredOffsetUnit(zoneData.id, zoneData.vpd_temp_sensor_id);
-            if (zoneData.leaf_temp_offset != null) {
-                offsetInput.dataset.offsetF = zoneData.leaf_temp_offset;
-                offsetInput.value = offsetForDisplay(zoneData.leaf_temp_offset);
-            } else {
-                delete offsetInput.dataset.offsetF;
-                offsetInput.value = '';
-            }
+            showOffset(offsetInput, zoneData.leaf_temp_offset);
+            showOffset(darkOffsetInput, zoneData.leaf_temp_offset_dark);
+            lightsOnInput.value = zoneData.lights_on || '';
+            lightsOffInput.value = zoneData.lights_off || '';
 
             const tempSelect = document.getElementById("editZoneVpdTempSensor");
             const humSelect  = document.getElementById("editZoneVpdHumSensor");
@@ -135,17 +151,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const payload = {
             zone_name:              document.getElementById("editZoneName").value,
-            leaf_temp_offset:       offsetForSave(),
+            leaf_temp_offset:       offsetForSave(offsetInput),
+            leaf_temp_offset_dark:  offsetForSave(darkOffsetInput),
+            lights_on:              lightsOnInput.value || null,
+            lights_off:             lightsOffInput.value || null,
             vpd_temp_sensor_id:     tempSensor  !== '' ? parseInt(tempSensor,  10) : null,
             vpd_humidity_sensor_id: humSensor   !== '' ? parseInt(humSensor,   10) : null,
         };
+
+        // The server refuses these too, but in English.
+        const { lights_on: on, lights_off: off } = payload;
+        if (!on !== !off || (on && on === off) || (!on && payload.leaf_temp_offset_dark !== null)) {
+            uiMessages.showToast(uiMessages.t('vpd_lights_invalid'), 'danger');
+            return;
+        }
 
         fetch(`/zones/${zoneId}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
         })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) throw new Error("Failed to update zone");
+                return response.json();
+            })
             .then(() => reloadKeepingPlace())
             .catch(err => uiMessages.showToast(uiMessages.t('failed_to_update_zone'), 'danger'));
     });

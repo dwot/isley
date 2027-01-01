@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"sort"
 	"strconv"
@@ -75,6 +76,7 @@ func toTypeStrain(st service.Strain) types.Strain {
 	out := types.Strain{
 		ID: st.ID, Name: st.Name, Breeder: st.Breeder.Name, BreederID: st.Breeder.ID,
 		Indica: st.IndicaPct, Sativa: st.SativaPct, Autoflower: st.Autoflower, Feminized: st.Feminized,
+		FloweringType: st.FloweringType, ThcMin: st.THC.Min, ThcMax: st.THC.Max, CbdMin: st.CBD.Min, CbdMax: st.CBD.Max,
 		Description: st.Description, SeedCount: st.SeedCount, Url: st.URL,
 		ShortDescription: st.ShortDescription, CannadbURI: st.CannadbURI,
 	}
@@ -106,6 +108,23 @@ func GetStrain(ctx context.Context, svc *service.Services, id string) types.Stra
 	return toTypeStrain(st)
 }
 
+// formPercent is a percentage in the strain form. It tells a form that
+// leaves the field out (an edit keeps the value) from one that clears it
+// with null.
+type formPercent struct {
+	set   bool
+	value *float64
+}
+
+func (f *formPercent) UnmarshalJSON(b []byte) error {
+	f.set = true
+	return json.Unmarshal(b, &f.value)
+}
+
+func (f formPercent) patch() service.Patch[float64] {
+	return service.Patch[float64]{Set: f.set, Value: f.value}
+}
+
 // strainRequest is the strain form. A null breeder_id means new_breeder
 // names the breeder.
 type strainRequest struct {
@@ -114,15 +133,22 @@ type strainRequest struct {
 	NewBreeder string `json:"new_breeder"`
 	Indica     int    `json:"indica"`
 	Sativa     int    `json:"sativa"`
-	Autoflower bool   `json:"autoflower"`
+	// FloweringType wins over Autoflower, which is what clients from before
+	// it send.
+	FloweringType string `json:"flowering_type"`
+	Autoflower    bool   `json:"autoflower"`
 	// Feminized is left out by forms that don't show it: a new strain is
 	// then feminized, an edited one keeps what it had.
-	Feminized        *bool  `json:"feminized"`
-	SeedCount        int    `json:"seed_count"`
-	Description      string `json:"description"`
-	ShortDescription string `json:"short_desc"`
-	CycleTime        int    `json:"cycle_time"`
-	Url              string `json:"url"`
+	Feminized        *bool       `json:"feminized"`
+	SeedCount        int         `json:"seed_count"`
+	Description      string      `json:"description"`
+	ShortDescription string      `json:"short_desc"`
+	CycleTime        int         `json:"cycle_time"`
+	ThcMin           formPercent `json:"thc_min"`
+	ThcMax           formPercent `json:"thc_max"`
+	CbdMin           formPercent `json:"cbd_min"`
+	CbdMax           formPercent `json:"cbd_max"`
+	Url              string      `json:"url"`
 }
 
 // check keeps the form's own messages for its two most common mistakes.
@@ -157,7 +183,10 @@ func AddStrainHandler(c *gin.Context) {
 	cycle := req.CycleTime
 	st, err := ServicesFromContext(c).Strains.Create(c.Request.Context(), service.StrainInput{
 		Name: req.Name, BreederID: breederID, BreederName: breederName,
-		IndicaPct: req.Indica, SativaPct: req.Sativa, Autoflower: req.Autoflower, Feminized: req.Feminized,
+		IndicaPct: req.Indica, SativaPct: req.Sativa, FloweringType: req.FloweringType,
+		Autoflower: req.Autoflower && req.FloweringType == "", Feminized: req.Feminized,
+		THC:       service.PercentRange{Min: req.ThcMin.value, Max: req.ThcMax.value},
+		CBD:       service.PercentRange{Min: req.CbdMin.value, Max: req.CbdMax.value},
 		SeedCount: req.SeedCount, CycleTimeDays: &cycle, URL: req.Url,
 		ShortDescription: req.ShortDescription, Description: req.Description,
 	})
@@ -202,12 +231,20 @@ func UpdateStrainHandler(c *gin.Context) {
 		BreederName:      breederName,
 		IndicaPct:        service.Put(&req.Indica),
 		SativaPct:        service.Put(&req.Sativa),
-		Autoflower:       service.Put(&req.Autoflower),
 		SeedCount:        service.Put(&req.SeedCount),
 		CycleTimeDays:    service.Put(&req.CycleTime),
+		THCMin:           req.ThcMin.patch(),
+		THCMax:           req.ThcMax.patch(),
+		CBDMin:           req.CbdMin.patch(),
+		CBDMax:           req.CbdMax.patch(),
 		URL:              service.Put(&req.Url),
 		ShortDescription: service.Put(&req.ShortDescription),
 		Description:      service.Put(&req.Description),
+	}
+	if req.FloweringType != "" {
+		upd.FloweringType = service.Put(&req.FloweringType)
+	} else {
+		upd.Autoflower = service.Put(&req.Autoflower)
 	}
 	if req.Feminized != nil {
 		upd.Feminized = service.Put(req.Feminized)

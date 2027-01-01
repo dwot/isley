@@ -423,3 +423,33 @@ func checkWateringSuggestions(t *testing.T, f fixture) {
 		Arguments: map[string]any{"ids": []int{early}}})
 	assert.True(t, err != nil || res.IsError, "a read key can't dismiss")
 }
+
+// TestMCP_StrainGenetics: find_strains filters on flowering type and THC,
+// and get_strain says what kind of strain it is.
+func TestMCP_StrainGenetics(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	testutil.MustExec(t, f.db, "UPDATE strain SET autoflower = 0, fast_flowering = 1, thc_min = 20, thc_max = 24.5 WHERE id = $1", f.strain)
+	s := f.connect(t, f.key(t, "read"))
+
+	find := func(args map[string]any) []map[string]any {
+		_, data, isError := call(t, s, "find_strains", args)
+		require.False(t, isError)
+		var out []map[string]any
+		require.NoError(t, json.Unmarshal(data, &out))
+		return out
+	}
+	got := find(map[string]any{"flowering_type": "fast", "thc_min": 24})
+	require.Len(t, got, 1)
+	assert.Equal(t, "fast", got[0]["flowering_type"])
+	assert.Equal(t, 24.5, got[0]["thc_max"])
+	assert.NotContains(t, got[0], "cbd_min")
+	assert.Empty(t, find(map[string]any{"flowering_type": "auto"}))
+	assert.Empty(t, find(map[string]any{"cbd_max": 100}))
+	_, _, isError := call(t, s, "find_strains", map[string]any{"flowering_type": "ruderalis"})
+	assert.True(t, isError)
+
+	summary, _, isError := call(t, s, "get_strain", map[string]any{"strain_id": f.strain})
+	require.False(t, isError)
+	assert.Contains(t, summary, "fast-flowering photoperiod")
+}

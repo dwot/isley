@@ -21,9 +21,12 @@ type Ref struct {
 // PlantStrain is the strain a plant was grown from.
 type PlantStrain struct {
 	Ref
-	Breeder    Ref
-	URL        string
-	Autoflower bool
+	Breeder Ref
+	URL     string
+	// FloweringType is one of the Flowering constants; Autoflower is true
+	// for FloweringAuto.
+	FloweringType string
+	Autoflower    bool
 	// CycleDays is the strain's expected flowering time (photoperiod) or
 	// seed-to-harvest time (autoflower), in days. 0 means unknown.
 	CycleDays int
@@ -213,7 +216,7 @@ const plantSelect = `
 		       p.start_dt AS start_dt, COALESCE(p.harvest_weight, 0) AS harvest_weight,
 		       p.parent_plant_id AS parent_id, pp.name AS parent_name,
 		       s.id AS strain_id, s.name AS strain_name, s.url AS strain_url,
-		       s.autoflower AS autoflower, s.cycle_time AS cycle_time,
+		       s.autoflower AS autoflower, s.fast_flowering AS fast_flowering, s.cycle_time AS cycle_time,
 		       b.id AS breeder_id, b.name AS breeder_name,
 		       z.id AS zone_id, z.name AS zone_name,
 		       (SELECT psl.status_id FROM plant_status_log psl
@@ -234,7 +237,7 @@ func (s *PlantService) scanPlant(row interface{ Scan(...any) error }) (Plant, er
 		strainID, breederID     sql.NullInt64
 		strainName, breederName sql.NullString
 		strainURL               sql.NullString
-		autoflower              sql.NullBool
+		autoflower, fast        sql.NullBool
 		cycle                   sql.NullInt64
 		zoneID                  sql.NullInt64
 		zoneName                sql.NullString
@@ -242,7 +245,7 @@ func (s *PlantService) scanPlant(row interface{ Scan(...any) error }) (Plant, er
 	)
 	err := row.Scan(&p.ID, &p.Name, &p.Description, &p.Clone, &start, &p.HarvestWeightG,
 		&parentID, &parentName,
-		&strainID, &strainName, &strainURL, &autoflower, &cycle,
+		&strainID, &strainName, &strainURL, &autoflower, &fast, &cycle,
 		&breederID, &breederName,
 		&zoneID, &zoneName, &currentStatus)
 	if err != nil {
@@ -263,8 +266,8 @@ func (s *PlantService) scanPlant(row interface{ Scan(...any) error }) (Plant, er
 			Ref:        Ref{ID: int(strainID.Int64), Name: strainName.String},
 			Breeder:    Ref{ID: int(breederID.Int64), Name: breederName.String},
 			URL:        strainURL.String,
-			Autoflower: autoflower.Bool,
-			CycleDays:  int(cycle.Int64),
+			Autoflower: autoflower.Bool, FloweringType: floweringType(autoflower.Bool, fast.Bool),
+			CycleDays: int(cycle.Int64),
 		}
 	}
 	if zoneID.Valid {
@@ -605,7 +608,8 @@ func (s *PlantService) histories(ctx context.Context, ids []int) (map[int][]Stat
 	return out, nil
 }
 
-// lastCare returns each plant's latest watering and feeding.
+// lastCare returns each plant's latest watering and feeding. A feeding is
+// also a watering when the instance is set to count it as one.
 func (s *PlantService) lastCare(ctx context.Context, ids []int) (water, feed map[int]*time.Time, err error) {
 	args, in := idArgs(ids)
 	rows, err := s.deps.DB.QueryContext(ctx, `
@@ -617,6 +621,7 @@ func (s *PlantService) lastCare(ctx context.Context, ids []int) (water, feed map
 		return nil, nil, fmt.Errorf("last watering and feeding: %w", err)
 	}
 	defer rows.Close()
+	feedingWaters := s.deps.Store.FeedingCountsAsWatering() == 1
 	water, feed = map[int]*time.Time{}, map[int]*time.Time{}
 	later := func(m map[int]*time.Time, id int, t time.Time) {
 		if cur := m[id]; cur == nil || t.After(*cur) {
@@ -633,7 +638,7 @@ func (s *PlantService) lastCare(ctx context.Context, ids []int) (water, feed map
 			return nil, nil, fmt.Errorf("scan activity date: %w", err)
 		}
 		t := s.deps.Zones.FromWall(at.Time)
-		if watering {
+		if watering || (feeding && feedingWaters) {
 			later(water, plantID, t)
 		}
 		if feeding {

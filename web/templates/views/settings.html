@@ -44,7 +44,10 @@
                 <i class="fa-solid fa-box-archive me-1"></i>{{ .lcl.backup_tab }}
             </button>
         </li>
-        <li class="nav-item ms-auto" role="presentation">
+        <li class="nav-item ms-auto me-2" role="presentation">
+            <a class="btn btn-sm btn-outline-secondary" href="/two-factor"><i class="fa-solid fa-shield-halved me-1"></i>{{ .lcl.two_factor_title }}</a>
+        </li>
+        <li class="nav-item" role="presentation">
             <a class="btn btn-sm btn-outline-secondary" href="/change-password"><i class="fa-solid fa-lock me-1"></i>{{ .lcl.change_password }}</a>
         </li>
     </ul>
@@ -91,6 +94,39 @@
                         <small class="text-muted d-block mt-2">
                             {{ .lcl.ecowitt_enabled_desc }}
                         </small>
+                    </div>
+                </div>
+
+                <!-- Watering and feeding reminders -->
+                <div class="card mb-4 shadow-sm border-start border-4 border-info">
+                    <div class="card-header bg-themed">
+                        <h2 class="h5 card-title mb-0"><i class="fa fa-bell me-2"></i>{{ .lcl.care_title }}</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3" style="max-width:420px">
+                            <div class="col-sm-6">
+                                <label for="waterAfterDays" class="form-label">{{ .lcl.dash_attn_water_after }}</label>
+                                <select class="form-select" id="waterAfterDays">
+                                    {{ range .careDays }}<option value="{{ . }}" {{ if eq . (print $.settings.WaterAfterDays) }}selected{{ end }}>{{ . }} {{ $.lcl.dash_days }}</option>
+                                    {{ end }}
+                                </select>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="feedAfterDays" class="form-label">{{ .lcl.dash_attn_feed_after }}</label>
+                                <select class="form-select" id="feedAfterDays">
+                                    {{ range .careDays }}<option value="{{ . }}" {{ if eq . (print $.settings.FeedAfterDays) }}selected{{ end }}>{{ . }} {{ $.lcl.dash_days }}</option>
+                                    {{ end }}
+                                </select>
+                            </div>
+                        </div>
+                        <small class="text-muted d-block mt-2">{{ .lcl.care_days_desc }}</small>
+
+                        <hr class="my-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="feedingCountsAsWatering" {{ if .settings.FeedingCountsAsWatering }}checked{{ end }}>
+                            <label class="form-check-label" for="feedingCountsAsWatering">{{ .lcl.care_feeding_waters }}</label>
+                        </div>
+                        <small class="text-muted d-block mt-2">{{ .lcl.care_feeding_waters_desc }}</small>
                     </div>
                 </div>
 
@@ -461,15 +497,15 @@
                 </div>
             </div>
 
-            <!-- VPD Stage Ranges -->
+            <!-- {{ .lcl.vpd_ranges_title }} -->
             <div class="card mb-4 shadow-sm card-table">
                 <div class="card-header bg-themed">
-                    <h2 class="h5 mb-0"><i class="fa-solid fa-droplet me-1"></i>VPD Stage Ranges</h2>
-                    <small class="text-muted">Set the ideal VPD range (kPa) for each growth stage. Leave blank to disable the indicator.</small>
+                    <h2 class="h5 mb-0"><i class="fa-solid fa-droplet me-1"></i>{{ .lcl.vpd_ranges_title }}</h2>
+                    <small class="text-muted">{{ .lcl.vpd_ranges_desc }}</small>
                 </div>
                 <div class="card-body">
                     <table class="table table-sm mb-0" id="vpdStageTable">
-                        <thead class="bg-themed"><tr><th>Stage</th><th>Low (kPa)</th><th>High (kPa)</th><th></th></tr></thead>
+                        <thead class="bg-themed"><tr><th>{{ .lcl.vpd_stage }}</th><th>{{ .lcl.vpd_low }}</th><th>{{ .lcl.vpd_high }}</th><th></th></tr></thead>
                         <tbody id="vpdStageTableBody" data-statuses="{{ json .statuses }}" data-sensors="{{ json .sensors }}"></tbody>
                     </table>
                 </div>
@@ -582,7 +618,7 @@
             <!-- Stream Capture Settings (inputs linked to settingsForm via form attribute) -->
             <div class="card mb-4 shadow-sm border-start border-4 border-primary mt-4">
                 <div class="card-header bg-themed">
-                    <h2 class="h5 card-title mb-0"><i class="fa fa-camera me-2"></i>Stream Capture Settings</h2>
+                    <h2 class="h5 card-title mb-0"><i class="fa fa-camera me-2"></i>{{ .lcl.settings_stream_capture }}</h2>
                 </div>
                 <div class="card-body">
                     <div class="form-check form-switch">
@@ -809,10 +845,10 @@
                             <option value="access">{{ .lcl.settings_access_log }}</option>
                         </select>
                         <select id="logLineCount" class="form-select form-select-sm" style="width:auto">
-                            <option value="100">Last 100 lines</option>
-                            <option value="200" selected>Last 200 lines</option>
-                            <option value="500">Last 500 lines</option>
-                            <option value="1000">Last 1000 lines</option>
+                            <option value="100">{{ printf .lcl.settings_last_n_lines 100 }}</option>
+                            <option value="200" selected>{{ printf .lcl.settings_last_n_lines 200 }}</option>
+                            <option value="500">{{ printf .lcl.settings_last_n_lines 500 }}</option>
+                            <option value="1000">{{ printf .lcl.settings_last_n_lines 1000 }}</option>
                         </select>
                         <button class="btn btn-sm btn-outline-secondary" id="refreshLogsBtn">
                             <i class="fa fa-sync"></i> {{ .lcl.settings_refresh }}
@@ -823,7 +859,7 @@
                     </div>
                 </div>
                 <div class="card-body p-0">
-                    <pre id="logOutput" class="log-output mb-0 p-3">Loading...</pre>
+                    <pre id="logOutput" class="log-output mb-0 p-3">{{ .lcl.backup_loading }}</pre>
                 </div>
             </div>
         </div>
@@ -1002,28 +1038,46 @@
                         <input type="text" class="form-control" id="editZoneName" step="any" required>
                     </div>
                     <hr>
-                    <p class="text-muted small mb-2">VPD — leave offset blank to disable VPD for this zone.</p>
+                    <p class="text-muted small mb-2">{{ .lcl.vpd_zone_hint }}</p>
                     <div class="mb-3">
-                        <label for="editZoneLeafOffset" class="form-label">Leaf temp offset</label>
+                        <label for="editZoneLeafOffset" class="form-label">{{ .lcl.vpd_leaf_offset }}</label>
                         <div class="input-group">
-                            <input type="number" class="form-control" id="editZoneLeafOffset" step="0.1" placeholder="e.g. -2 (leave blank to disable)">
-                            <select class="form-select flex-grow-0 w-auto" id="editZoneLeafOffsetUnit" aria-label="Leaf temp offset unit">
+                            <input type="number" class="form-control" id="editZoneLeafOffset" step="0.1" placeholder="{{ .lcl.vpd_leaf_offset_placeholder }}">
+                            <select class="form-select flex-grow-0 w-auto" id="editZoneLeafOffsetUnit" aria-label="{{ .lcl.vpd_leaf_offset_unit }}">
                                 <option value="F">°F</option>
                                 <option value="C">°C</option>
                             </select>
                         </div>
-                        <div class="form-text">Leaf minus air temperature; negative when the leaves run cooler than the air.</div>
+                        <div class="form-text">{{ .lcl.vpd_leaf_offset_desc }}</div>
                     </div>
                     <div class="mb-3">
-                        <label for="editZoneVpdTempSensor" class="form-label">VPD temperature sensor</label>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label for="editZoneLightsOn" class="form-label">{{ .lcl.vpd_lights_on }}</label>
+                                <input type="time" class="form-control" id="editZoneLightsOn">
+                            </div>
+                            <div class="col-6">
+                                <label for="editZoneLightsOff" class="form-label">{{ .lcl.vpd_lights_off }}</label>
+                                <input type="time" class="form-control" id="editZoneLightsOff">
+                            </div>
+                        </div>
+                        <div class="form-text">{{ .lcl.vpd_lights_desc }} ({{ instanceZone }})</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editZoneLeafOffsetDark" class="form-label">{{ .lcl.vpd_leaf_offset_dark }}</label>
+                        <input type="number" class="form-control" id="editZoneLeafOffsetDark" step="0.1">
+                        <div class="form-text">{{ .lcl.vpd_leaf_offset_dark_desc }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editZoneVpdTempSensor" class="form-label">{{ .lcl.vpd_temp_sensor }}</label>
                         <select class="form-select" id="editZoneVpdTempSensor">
-                            <option value="">— none —</option>
+                            <option value="">{{ .lcl.vpd_no_sensor }}</option>
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label for="editZoneVpdHumSensor" class="form-label">VPD humidity sensor</label>
+                        <label for="editZoneVpdHumSensor" class="form-label">{{ .lcl.vpd_hum_sensor }}</label>
                         <select class="form-select" id="editZoneVpdHumSensor">
-                            <option value="">— none —</option>
+                            <option value="">{{ .lcl.vpd_no_sensor }}</option>
                         </select>
                     </div>
                     <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> {{ .lcl.save_changes }}</button>

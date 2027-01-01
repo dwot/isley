@@ -4,7 +4,7 @@
 {{ template "common/header2.html" .}}
 <div class="container" data-prev-plant-id="{{ .prevPlantID }}" data-next-plant-id="{{ .nextPlantID }}">
     <!-- Breadcrumbs -->
-    <nav aria-label="breadcrumb">
+    <nav aria-label="{{ .lcl.breadcrumb_nav }}">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="/plants">{{ .lcl.title_plants }}</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ .plant.Name }}</li>
@@ -16,12 +16,12 @@
          {{ if ne .plant.LatestImage.ImagePath "" }}style="background-image:url('{{ .plant.LatestImage.ImagePath }}')"{{ end }}>
         <div class="plant-hero-overlay"></div>
         {{ if .prevPlantID }}
-        <a href="/plant/{{ .prevPlantID }}" class="plant-hero-nav plant-hero-nav--prev" title="Previous plant" id="prevPlantLink">
+        <a href="/plant/{{ .prevPlantID }}" class="plant-hero-nav plant-hero-nav--prev" title="{{ .lcl.plant_prev }}" id="prevPlantLink">
             <i class="fa-solid fa-chevron-left"></i>
         </a>
         {{ end }}
         {{ if .nextPlantID }}
-        <a href="/plant/{{ .nextPlantID }}" class="plant-hero-nav plant-hero-nav--next" title="Next plant" id="nextPlantLink">
+        <a href="/plant/{{ .nextPlantID }}" class="plant-hero-nav plant-hero-nav--next" title="{{ .lcl.plant_next }}" id="nextPlantLink">
             <i class="fa-solid fa-chevron-right"></i>
         </a>
         {{ end }}
@@ -62,11 +62,13 @@
                     <span class="pc-status-badge" id="plantStatusBadge">{{ if $plbl }}{{ $plbl }}{{ else }}{{ .plant.Status }}{{ end }}</span>
                     {{ if .plant.Autoflower }}
                     <span class="badge strain-badge-auto"><i class="fa-solid fa-bolt me-1"></i>{{ .lcl.autoflower }}</span>
+                    {{ else if eq .plant.FloweringType "fast" }}
+                    <span class="badge strain-badge-fast"><i class="fa-solid fa-forward me-1"></i>{{ .lcl.fast_flowering }}</span>
                     {{ else }}
-                    <span class="badge strain-badge-photo"><i class="fa-solid fa-sun me-1"></i>Photoperiod</span>
+                    <span class="badge strain-badge-photo"><i class="fa-solid fa-sun me-1"></i>{{ .lcl.photoperiod }}</span>
                     {{ end }}
                     {{ if .plant.IsClone }}
-                    <span class="pc-clone-badge"><i class="fa-solid fa-clone me-1"></i>Clone</span>
+                    <span class="pc-clone-badge"><i class="fa-solid fa-clone me-1"></i>{{ .lcl.plant_preview_clone }}</span>
                     {{ end }}
                 </div>
             </div>
@@ -132,7 +134,7 @@
                 <div class="card-body px-3 py-3">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h2 class="h5 card-title mb-0 text-primary">
-                            <i class="fa-solid fa-timeline me-1"></i> Timeline
+                            <i class="fa-solid fa-timeline me-1"></i> {{ .lcl.plant_timeline }}
                         </h2>
                         <span class="growth-total-pill" id="growthTotalPill">
                             <span>{{ .lcl.total_days }}</span>

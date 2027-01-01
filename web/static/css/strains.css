@@ -12,7 +12,7 @@
 }
 
 /* Strain type badges */
-.strain-badge-auto, .strain-badge-photo, .strain-badge-feminized, .strain-badge-regular {
+.strain-badge-auto, .strain-badge-photo, .strain-badge-fast, .strain-badge-feminized, .strain-badge-regular {
     color: var(--color-on-stage);
     font-size: 0.85rem;
     padding: 0.4em 1em;
@@ -24,6 +24,9 @@
 }
 .strain-badge-photo {
     background: linear-gradient(135deg, var(--color-photo), color-mix(in srgb, var(--color-photo), #000 var(--shade)));
+}
+.strain-badge-fast {
+    background: linear-gradient(135deg, var(--color-fast), color-mix(in srgb, var(--color-fast), #000 var(--shade)));
 }
 .strain-badge-feminized {
     background: linear-gradient(135deg, var(--color-fem), color-mix(in srgb, var(--color-fem), #000 var(--shade)));
@@ -150,6 +153,37 @@
     color: var(--color-muted);
     font-weight: 500;
 }
+.sc-subtitle-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.sc-cycle {
+    font-size: 0.78rem;
+    color: var(--color-muted);
+    white-space: nowrap;
+}
+.sc-cannabinoids {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    margin-bottom: 0.4rem;
+}
+.strains-percent-range {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.strains-percent-range .form-control {
+    width: 4.75rem;
+    font-size: 0.85rem;
+    background: var(--color-input-bg);
+    color: var(--color-input-fg);
+    border-color: var(--color-input-border);
+}
 .sc-ext-link {
     color: var(--color-muted);
     font-size: 0.75rem;
@@ -211,6 +245,7 @@
 }
 .sc-meta-left .strain-badge-auto,
 .sc-meta-left .strain-badge-photo,
+.sc-meta-left .strain-badge-fast,
 .sc-meta-left .strain-badge-feminized,
 .sc-meta-left .strain-badge-regular {
     font-size: 0.7rem;

@@ -41,10 +41,13 @@ var conflictKeys = map[string]string{
 	"smoke_report_criterion": "id",
 	"smoke_report":           "id",
 	"smoke_report_score":     "id",
+
+	"two_factor":               "id",
+	"two_factor_recovery_code": "code_hash",
 }
 
 var boolToIntFields = map[string][]string{
-	"strain": {"autoflower", "feminized"},
+	"strain": {"autoflower", "feminized", "fast_flowering"},
 	"plant":  {"detect_watering"},
 }
 
@@ -73,6 +76,15 @@ var orderedTables = []string{
 	"smoke_report_criterion",
 	"smoke_report",       // After plant — references plant(id)
 	"smoke_report_score", // After both of the above
+	"two_factor",
+	"two_factor_recovery_code",
+}
+
+// newTables may be missing from a SQLite file last used by an older Isley:
+// migrations run on the Postgres side only.
+var newTables = map[string]bool{
+	"two_factor":               true, // migration 033
+	"two_factor_recovery_code": true,
 }
 
 // MigrateSqliteToPostgres copies all data from the SQLite database at
@@ -93,6 +105,16 @@ func MigrateSqliteToPostgres(sqlitePath string, pg *sql.DB) error {
 	defer tx.Rollback() // no-op after Commit
 
 	for _, table := range orderedTables {
+		if newTables[table] {
+			var found int
+			if err := sqliteDB.QueryRow(
+				"SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $1", table).Scan(&found); err != nil {
+				return fmt.Errorf("look for table %s: %w", table, err)
+			}
+			if found == 0 {
+				continue
+			}
+		}
 		logger.Log.Infof("Migrating table: %s", table)
 		if err := copyTableData(sqliteDB, tx, table); err != nil {
 			return fmt.Errorf("copy table %s: %w", table, err)

@@ -133,3 +133,8 @@ func TestPostgresSuggestions(t *testing.T) {
 	t.Parallel()
 	checkSuggestions(t, newPostgresFixture(t))
 }
+
+func TestPostgresStrainsAPI_Genetics(t *testing.T) {
+	t.Parallel()
+	checkStrainsAPIGenetics(t, newPostgresFixture(t))
+}

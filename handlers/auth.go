@@ -3,9 +3,11 @@ package handlers
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"isley/logger"
 	"isley/scope"
+	"isley/twofactor"
 	"isley/utils"
 	"net/http"
 	"os"
@@ -51,54 +53,79 @@ func ValidatePasswordComplexity(password string) string {
 // Auth handlers
 // ---------------------------------------------------------------------------
 
-// HandleLogin processes the POST /login form submission.
+// renderAuthPage renders one of the pages around logging in, which have no
+// navigation. fields adds the page's own data.
+func renderAuthPage(c *gin.Context, status int, template string, fields gin.H) {
+	lang := utils.GetLanguage(c)
+	data := gin.H{
+		"lcl":             utils.TranslationService.GetTranslations(lang),
+		"languages":       utils.AvailableLanguages,
+		"currentLanguage": lang,
+		"csrfToken":       c.GetString("csrf_token"),
+		"cspNonce":        c.GetString("cspNonce"),
+	}
+	for k, v := range fields {
+		data[k] = v
+	}
+	c.HTML(status, template, data)
+}
+
+// sessionOptions are the session cookie's settings. remember keeps it for 14
+// days; otherwise it ends with the browser session.
+func sessionOptions(remember bool) sessions.Options {
+	o := sessions.Options{
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   SecureCookies,
+		SameSite: http.SameSiteLaxMode,
+	}
+	if remember {
+		o.MaxAge = 14 * 24 * 60 * 60
+	}
+	return o
+}
+
+// HandleLogin processes the POST /login form submission. With two-factor
+// authentication on, a right password leads to the code page.
 func HandleLogin(c *gin.Context) {
 	username := c.PostForm("username")
 	password := c.PostForm("password")
-	remember := c.PostForm("remember")
+	remember := c.PostForm("remember") == "on" || c.PostForm("remember") == "true"
 
 	db := DBFromContext(c)
 
 	storedUsername, _ := GetSetting(db, "auth_username")
 	storedPasswordHash, _ := GetSetting(db, "auth_password")
-	forcePasswordChange, _ := GetSetting(db, "force_password_change")
 
 	if username != storedUsername || !utils.CheckPasswordHash(password, storedPasswordHash) {
-		lang := utils.GetLanguage(c)
-		translations := utils.TranslationService.GetTranslations(lang)
-		csrfToken, _ := c.Get("csrf_token")
-		c.HTML(http.StatusUnauthorized, "views/login.html", gin.H{
-			"Error":           "Invalid username or password",
-			"lcl":             translations,
-			"languages":       utils.AvailableLanguages,
-			"currentLanguage": lang,
-			"csrfToken":       csrfToken,
-		})
+		renderAuthPage(c, http.StatusUnauthorized, "views/login.html", gin.H{"Error": "Invalid username or password"})
 		return
 	}
 
+	// SECURITY: if this can't be read, nobody gets in on the password alone.
+	twoFactor, err := twofactor.GetStatus(c.Request.Context(), db)
+	if err != nil {
+		logger.Log.WithError(err).Error("Failed to read two-factor status")
+		renderAuthPage(c, http.StatusInternalServerError, "views/login.html", gin.H{"Error": T(c, "api_database_error")})
+		return
+	}
+	if twoFactor.Enabled {
+		startPendingLogin(c, remember)
+		return
+	}
+	completeLogin(c, remember)
+}
+
+// completeLogin starts the logged-in session once every step has passed.
+func completeLogin(c *gin.Context, remember bool) {
+	db := DBFromContext(c)
+	forcePasswordChange, _ := GetSetting(db, "force_password_change")
 	session := sessions.Default(c)
 
 	// SECURITY: Regenerate session to prevent session fixation attacks.
 	// Clear the old session data and generate a new CSRF token.
 	session.Clear()
-	session.Options(sessions.Options{
-		Path:     "/",
-		HttpOnly: true,
-		Secure:   SecureCookies,
-		SameSite: http.SameSiteLaxMode,
-	})
-
-	// If the user checked 'remember', extend session MaxAge to 14 days
-	if remember == "on" || remember == "true" {
-		session.Options(sessions.Options{
-			Path:     "/",
-			MaxAge:   14 * 24 * 60 * 60, // 14 days
-			HttpOnly: true,
-			Secure:   SecureCookies,
-			SameSite: http.SameSiteLaxMode,
-		})
-	}
+	session.Options(sessionOptions(remember))
 
 	// Generate a fresh CSRF token for the new session
 	session.Set("csrf_token", GenerateCSRFToken())
@@ -118,6 +145,42 @@ func HandleLogin(c *gin.Context) {
 	c.Redirect(http.StatusFound, "/")
 }
 
+// NewSessionVersion returns a value for the session_version setting. Saving
+// a new one signs out every session that carries the old one.
+func NewSessionVersion() string {
+	return fmt.Sprintf("%d", time.Now().UnixNano())
+}
+
+// signOutOthers ends every session but the current one.
+func signOutOthers(c *gin.Context) error {
+	version := NewSessionVersion()
+	if err := UpdateSetting(DBFromContext(c), ConfigStoreFromContext(c), "session_version", version); err != nil {
+		return err
+	}
+	session := sessions.Default(c)
+	session.Set("session_version", version)
+	return session.Save()
+}
+
+// SessionLoggedIn reports whether the request has a logged-in session that
+// is still valid. A stale one (the password or two-factor authentication has
+// changed since) is cleared, keeping the CSRF token the page may be using.
+func SessionLoggedIn(c *gin.Context) bool {
+	session := sessions.Default(c)
+	if loggedIn, _ := session.Get("logged_in").(bool); !loggedIn {
+		return false
+	}
+	dbVersion, _ := GetSetting(DBFromContext(c), "session_version")
+	sessVersion, _ := session.Get("session_version").(string)
+	if dbVersion != "" && sessVersion != dbVersion {
+		session.Clear()
+		session.Set("csrf_token", c.GetString("csrf_token"))
+		session.Save()
+		return false
+	}
+	return true
+}
+
 // HandleLogout clears the session and redirects to the login page.
 func HandleLogout(c *gin.Context) {
 	session := sessions.Default(c)
@@ -126,38 +189,80 @@ func HandleLogout(c *gin.Context) {
 	c.Redirect(http.StatusFound, "/login")
 }
 
+var (
+	errWrongPassword = errors.New("wrong password")
+	errTooManyLogins = errors.New("too many password attempts")
+)
+
+// checkPassword compares password with the login password. It shares the
+// login form's attempt limit, so a session can't be used to guess it.
+func checkPassword(c *gin.Context, password string) error {
+	if !RateLimiterServiceFromContext(c).Login().Allow(c.ClientIP()) {
+		return errTooManyLogins
+	}
+	hash, err := GetSetting(DBFromContext(c), "auth_password")
+	if err != nil {
+		return err
+	}
+	if !utils.CheckPasswordHash(password, hash) {
+		return errWrongPassword
+	}
+	return nil
+}
+
+// passwordChangeForced reports whether this is the forced change after a
+// login, where the current password was typed moments ago and isn't asked
+// for again. The setting has to agree with the session, whose cookie could
+// be an old one.
+func passwordChangeForced(c *gin.Context) bool {
+	if forced, _ := sessions.Default(c).Get("force_password_change").(bool); !forced {
+		return false
+	}
+	setting, _ := GetSetting(DBFromContext(c), "force_password_change")
+	return setting == "true"
+}
+
+// ShowChangePassword renders GET /change-password.
+func ShowChangePassword(c *gin.Context) {
+	renderChangePassword(c, http.StatusOK, "")
+}
+
+func renderChangePassword(c *gin.Context, status int, errMsg string) {
+	renderAuthPage(c, status, "views/change-password.html", gin.H{
+		"Error": errMsg, "askCurrent": !passwordChangeForced(c),
+	})
+}
+
 // HandleChangePassword processes the POST /change-password form submission.
 func HandleChangePassword(c *gin.Context) {
 	newPassword := c.PostForm("new_password")
 	confirmPassword := c.PostForm("confirm_password")
 
 	if newPassword != confirmPassword {
-		lang := utils.GetLanguage(c)
-		translations := utils.TranslationService.GetTranslations(lang)
-		csrfToken, _ := c.Get("csrf_token")
-		c.HTML(http.StatusBadRequest, "views/change-password.html", gin.H{
-			"Error":           "Passwords do not match",
-			"lcl":             translations,
-			"languages":       utils.AvailableLanguages,
-			"currentLanguage": lang,
-			"csrfToken":       csrfToken,
-		})
+		renderChangePassword(c, http.StatusBadRequest, "Passwords do not match")
 		return
 	}
 
 	// SECURITY: Enforce password complexity requirements
 	if errMsg := ValidatePasswordComplexity(newPassword); errMsg != "" {
-		lang := utils.GetLanguage(c)
-		translations := utils.TranslationService.GetTranslations(lang)
-		csrfToken, _ := c.Get("csrf_token")
-		c.HTML(http.StatusBadRequest, "views/change-password.html", gin.H{
-			"Error":           errMsg,
-			"lcl":             translations,
-			"languages":       utils.AvailableLanguages,
-			"currentLanguage": lang,
-			"csrfToken":       csrfToken,
-		})
+		renderChangePassword(c, http.StatusBadRequest, errMsg)
 		return
+	}
+
+	// SECURITY: an open or stolen session isn't enough to take over the login.
+	if !passwordChangeForced(c) {
+		switch err := checkPassword(c, c.PostForm("current_password")); {
+		case errors.Is(err, errWrongPassword):
+			renderChangePassword(c, http.StatusUnauthorized, T(c, "current_password_wrong"))
+			return
+		case errors.Is(err, errTooManyLogins):
+			renderChangePassword(c, http.StatusTooManyRequests, T(c, "api_rate_limit_exceeded"))
+			return
+		case err != nil:
+			logger.Log.WithError(err).Error("Failed to check the current password")
+			renderChangePassword(c, http.StatusInternalServerError, T(c, "api_database_error"))
+			return
+		}
 	}
 
 	hashedPassword, _ := utils.HashPassword(newPassword)
@@ -170,13 +275,12 @@ func HandleChangePassword(c *gin.Context) {
 
 	// SECURITY: Bump session version to invalidate all other sessions.
 	// Only the current session gets the new version, so all others become stale.
-	newVersion := fmt.Sprintf("%d", time.Now().UnixNano())
-	UpdateSetting(db, store, "session_version", newVersion)
-
 	session := sessions.Default(c)
 	session.Set("force_password_change", false)
-	session.Set("session_version", newVersion)
-	session.Save()
+	if err := signOutOthers(c); err != nil {
+		logger.Log.WithError(err).Error("Password changed, but other sessions could not be signed out")
+		session.Save()
+	}
 
 	c.Redirect(http.StatusFound, "/")
 }
@@ -190,8 +294,6 @@ func HandleChangePassword(c *gin.Context) {
 func AuthMiddlewareApi() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		apiKey := c.GetHeader("X-API-KEY")
-		session := sessions.Default(c)
-		loggedIn := session.Get("logged_in")
 
 		if apiKey != "" {
 			// Validate the incoming key against the stored hashes. VerifyAPIKey
@@ -215,8 +317,8 @@ func AuthMiddlewareApi() gin.HandlerFunc {
 			}
 			c.Set(contextKeyAPIKey, key)
 
-		} else if loggedIn == nil || !loggedIn.(bool) {
-			// If no API key is provided, check session for logged_in status
+		} else if !SessionLoggedIn(c) {
+			// If no API key is provided, the session must be logged in
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error": "API key or session required",
 			})
@@ -266,22 +368,7 @@ func RequireKeyScope(required scope.Scope) gin.HandlerFunc {
 // session version is stale (e.g. after a password change).
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		session := sessions.Default(c)
-		loggedIn := session.Get("logged_in")
-
-		if loggedIn == nil || !loggedIn.(bool) {
-			c.Redirect(http.StatusFound, "/login")
-			c.Abort()
-			return
-		}
-
-		// SECURITY: Validate session version to enforce invalidation on password change
-		db := DBFromContext(c)
-		dbVersion, _ := GetSetting(db, "session_version")
-		sessVersion, _ := session.Get("session_version").(string)
-		if dbVersion != "" && sessVersion != dbVersion {
-			session.Clear()
-			session.Save()
+		if !SessionLoggedIn(c) {
 			c.Redirect(http.StatusFound, "/login")
 			c.Abort()
 			return

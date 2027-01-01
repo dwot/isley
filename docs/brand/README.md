@@ -32,3 +32,7 @@ that ask for it) is rendered from the SVG:
 
     magick -background none -density 1200 favicon.svg -resize 256x256 fav.png
     magick fav.png -define icon:auto-resize=48,32,16 favicon.ico
+
+The icons for an installed app come from the same SVG, with `scripts/build-icons.sh`: `icon-192.png` and
+`icon-512.png` as drawn, and `icon-maskable-512.png` (Android) and `apple-touch-icon.png` (iOS) with the tile filling
+the square, because the phone cuts its own shape. `/manifest.webmanifest` (`app/engine.go`) lists the Android ones.

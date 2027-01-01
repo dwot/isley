@@ -71,8 +71,8 @@ var dashboardWidgetTypes = map[string]dashboardWidgetType{
 	"attention": {
 		Settings: map[string]func(any) error{
 			"zone_id":    checkPositiveInt,
-			"water_days": checkOneOf(dayChoices...),
-			"feed_days":  checkOneOf(dayChoices...),
+			"water_days": checkOneOf(CareDayChoices...),
+			"feed_days":  checkOneOf(CareDayChoices...),
 		},
 	},
 	"suggestions": {},
@@ -101,8 +101,9 @@ const DashboardMaxSensors = 50
 // A graph draws one line per sensor; more than this is unreadable.
 const dashboardMaxGraphSensors = 8
 
-// The day thresholds the Needs attention widget offers.
-var dayChoices = []string{"1", "2", "3", "4", "5", "6", "7", "10", "14"}
+// CareDayChoices are the day limits for watering and feeding that Settings
+// and the Needs attention widget offer.
+var CareDayChoices = []string{"1", "2", "3", "4", "5", "6", "7", "10", "14"}
 
 // Setting values arrive as decoded JSON: numbers are float64.
 

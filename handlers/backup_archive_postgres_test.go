@@ -69,6 +69,11 @@ func TestApplyBackupToDB_RoundTrip_Postgres(t *testing.T) {
 	assert.Equal(t, 1, vpdTemp, "the zone's VPD sensor links survive the restore")
 	assert.Equal(t, 1, vpdHum)
 
+	var on, off string
+	var dark float64
+	require.NoError(t, dst.QueryRow(`SELECT lights_on, lights_off, leaf_temp_offset_dark FROM zones WHERE id = 1`).Scan(&on, &off, &dark))
+	assert.Equal(t, []any{"18:00", "12:00", 0.0}, []any{on, off, dark}, "the zone's light schedule survives the restore")
+
 	var name string
 	var breederID int
 	require.NoError(t, dst.QueryRow(`SELECT name, breeder_id FROM strain WHERE id = 1`).Scan(&name, &breederID))

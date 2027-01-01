@@ -45,6 +45,10 @@ type Store struct {
 	cannadbBaseURL     string
 	weightUnit         string
 	smokeCriteria      []types.SmokeReportCriterion
+
+	waterAfterDays          int
+	feedAfterDays           int
+	feedingCountsAsWatering int
 }
 
 // Defaults mirrors the historical package-global initial values. Tests
@@ -57,6 +61,11 @@ const (
 	defaultLogLevel         = "info"
 	defaultMaxBackupSize    = int64(5 * 1024 * 1024 * 1024) // 5 GB
 	defaultWeightUnit       = "g"
+
+	// DefaultWaterAfterDays and DefaultFeedAfterDays are the day limits
+	// until the admin sets others.
+	DefaultWaterAfterDays = 3
+	DefaultFeedAfterDays  = 5
 )
 
 // NewStore returns a Store seeded with the package-level defaults.
@@ -67,6 +76,8 @@ func NewStore() *Store {
 		logLevel:         defaultLogLevel,
 		maxBackupSize:    defaultMaxBackupSize,
 		weightUnit:       defaultWeightUnit,
+		waterAfterDays:   DefaultWaterAfterDays,
+		feedAfterDays:    DefaultFeedAfterDays,
 	}
 }
 
@@ -206,6 +217,47 @@ func (s *Store) SetMCPEnabled(v int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.mcpEnabled = v
+}
+
+// WaterAfterDays is how many days after its last watering a plant is due
+// for water, everywhere the web UI says so.
+func (s *Store) WaterAfterDays() int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.waterAfterDays
+}
+
+func (s *Store) SetWaterAfterDays(v int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.waterAfterDays = v
+}
+
+// FeedAfterDays is WaterAfterDays for feeding.
+func (s *Store) FeedAfterDays() int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.feedAfterDays
+}
+
+func (s *Store) SetFeedAfterDays(v int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.feedAfterDays = v
+}
+
+// FeedingCountsAsWatering reports whether a feeding also counts as a
+// watering (1) or not (0, the default).
+func (s *Store) FeedingCountsAsWatering() int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.feedingCountsAsWatering
+}
+
+func (s *Store) SetFeedingCountsAsWatering(v int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.feedingCountsAsWatering = v
 }
 
 func (s *Store) CannadbEnabled() int {

@@ -18,6 +18,9 @@
     <title>Isley {{ .title }}</title>
     <link rel="icon" href="{{ asset "/static/img/favicon.svg" }}" type="image/svg+xml">
     <link rel="alternate icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="apple-touch-icon" href="{{ asset "/static/img/apple-touch-icon.png" }}">
+    <!-- With credentials, so it also loads behind a proxy that asks for a login -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
     <!-- Bootstrap core CSS -->
     <link href="{{ asset "/static/vendor/bootstrap/bootstrap.min.css" }}" rel="stylesheet">
     <!-- Font Awesome icons -->

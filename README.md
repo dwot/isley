@@ -7,7 +7,7 @@
 *Track, trend, and elevate your grow — all in one place.*
 
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/dwot/isley)
-[![Go](https://img.shields.io/badge/Go-1.25.0-00ADD8?logo=go&logoColor=white)](https://golang.org)
+[![Go](https://img.shields.io/github/go-mod/go-version/dwot/isley?label=Go&logo=go&logoColor=white&color=00ADD8)](go.mod)
 [![License](https://img.shields.io/github/license/dwot/isley)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/dwot/isley)](https://github.com/dwot/isley/issues)
 
@@ -49,6 +49,7 @@ Isley doesn't try to revolutionize your grow — it centralizes your tools so yo
 | 📈 | **Graphs and Charts** | Visualize sensor data over time with configurable retention windows |
 | ⚙️ | **Customizable Settings** | Define custom zones, activities, metrics, and camera streams |
 | 🌍 | **Internationalization** | Available in English, German, Spanish, and French |
+| 🔐 | **Two-Factor Login** | Optional codes from an authenticator app, with recovery codes |
 | 🔓 | **Guest Mode** | Optional read-only access for unauthenticated visitors |
 | 💾 | **Backup & Restore** | Cross-database portable backups with optional image bundling and sensor data filtering |
 | 📱 | **Mobile-Friendly** | Responsive layout for desktop and mobile |
@@ -252,6 +253,33 @@ For environment-level configuration, the full reference is below:
 | `ISLEY_DB_PASSWORD` | — | PostgreSQL password |
 | `ISLEY_DB_NAME` | — | PostgreSQL database name |
 | `ISLEY_DB_SSLMODE` | `disable` | PostgreSQL SSL mode — set to `require` (or `verify-full`) when connecting to a TLS-enforcing Postgres host |
+
+---
+
+## 🔐 Two-Factor Login
+
+Isley can ask for a code from an authenticator app (any TOTP app: Aegis, Google Authenticator, 1Password, ...)
+after your password. It is off by default. Turn it on under **Settings > Two-factor authentication**: enter your
+password, scan the QR code, and confirm with a code. You then get ten recovery codes, each good for one login without
+the app. Save them: they are shown once.
+
+- Turning it on signs out every other browser. API keys keep working as before and don't need a code.
+- Codes depend on the time, so the server's clock has to be right.
+- After too many wrong codes Isley stops checking app codes for up to an hour. A recovery code still works.
+
+**Lost your device and your recovery codes?** Turn it off on the server, while Isley is running. It also signs out
+every session; your password stays the same.
+
+```bash
+docker exec -u isley isley-isley-1 /app/isley reset-2fa
+```
+
+Without Docker, run `isley reset-2fa` in the directory you start Isley from, with the same `ISLEY_DB_*` variables.
+
+**Backups:** the `.zip` archives from **Settings > Backup** leave out the two-factor secret and recovery codes, and
+restoring one keeps the two-factor login of the instance you restore onto. On a new instance it is off until you set it
+up. A copy of the database itself (`pg_dump`, the `/app/data` volume, the SQLite file download) does contain them, so
+keep those copies as safe as a password. Uploading a SQLite file brings the two-factor login stored in it.
 
 ---
 
@@ -610,7 +638,7 @@ Backups run asynchronously — you can navigate away and return later. Completed
 
 #### What's included
 
-A backup archive contains a `backup.json` file with a full export of all application data (plants, strains, breeders, zones, activities, metrics, sensors, sensor readings, status history, measurements, images metadata, and streams), plus an optional `uploads/` directory with image files. The manifest records the Isley version, source database driver, creation timestamp, and the options used.
+A backup archive contains a `backup.json` file with a full export of all application data (plants, strains, breeders, zones, activities, metrics, sensors, sensor readings, status history, measurements, images metadata, and streams), plus an optional `uploads/` directory with image files. The [two-factor login](#-two-factor-login) is left out. The manifest records the Isley version, source database driver, creation timestamp, and the options used.
 
 #### Restoring a backup
 

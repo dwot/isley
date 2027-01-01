@@ -2,6 +2,7 @@ package apiv1
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 
@@ -132,10 +133,15 @@ type strainJSON struct {
 	Breeder          refJSON            `json:"breeder"`
 	IndicaPct        int                `json:"indica_pct"`
 	SativaPct        int                `json:"sativa_pct"`
+	FloweringType    string             `json:"flowering_type"`
 	Autoflower       bool               `json:"autoflower"`
 	Feminized        bool               `json:"feminized"`
 	SeedCount        int                `json:"seed_count"`
 	CycleTimeDays    *int               `json:"cycle_time_days"`
+	THCMin           *float64           `json:"thc_min"`
+	THCMax           *float64           `json:"thc_max"`
+	CBDMin           *float64           `json:"cbd_min"`
+	CBDMax           *float64           `json:"cbd_max"`
 	URL              string             `json:"url"`
 	ShortDescription string             `json:"short_description"`
 	Description      string             `json:"description"`
@@ -154,7 +160,8 @@ func toStrainJSON(st service.Strain) strainJSON {
 	out := strainJSON{
 		ID: st.ID, Name: st.Name, Breeder: refJSON{ID: st.Breeder.ID, Name: st.Breeder.Name},
 		IndicaPct: st.IndicaPct, SativaPct: st.SativaPct, Autoflower: st.Autoflower, Feminized: st.Feminized,
-		SeedCount: st.SeedCount, CycleTimeDays: st.CycleTimeDays, URL: st.URL,
+		FloweringType: st.FloweringType, SeedCount: st.SeedCount, CycleTimeDays: st.CycleTimeDays, URL: st.URL,
+		THCMin: st.THC.Min, THCMax: st.THC.Max, CBDMin: st.CBD.Min, CBDMax: st.CBD.Max,
 		ShortDescription: st.ShortDescription, Description: st.Description,
 		Parents: make([]lineageEntryJSON, len(st.Parents)),
 	}
@@ -171,10 +178,13 @@ func (a *api) listStrains(c *gin.Context) {
 	}
 	problems := map[string]string{}
 	f := service.StrainFilter{
-		BreederID: queryID(c, "breeder_id", problems),
-		Query:     c.Query("q"),
-		Offset:    offset,
-		Limit:     page.Limit,
+		BreederID:     queryID(c, "breeder_id", problems),
+		FloweringType: c.Query("flowering_type"),
+		THC:           service.PercentRange{Min: queryFloat(c, "thc_min", problems), Max: queryFloat(c, "thc_max", problems)},
+		CBD:           service.PercentRange{Min: queryFloat(c, "cbd_min", problems), Max: queryFloat(c, "cbd_max", problems)},
+		Query:         c.Query("q"),
+		Offset:        offset,
+		Limit:         page.Limit,
 	}
 	f.InStock = queryBool(c, "in_stock", problems)
 	f.Feminized = queryBool(c, "feminized", problems)
@@ -213,18 +223,23 @@ func (a *api) getStrain(c *gin.Context) {
 
 func (a *api) createStrain(c *gin.Context) {
 	var req struct {
-		Name             string `json:"name"`
-		BreederID        int    `json:"breeder_id"`
-		BreederName      string `json:"breeder_name"`
-		IndicaPct        *int   `json:"indica_pct"`
-		SativaPct        *int   `json:"sativa_pct"`
-		Autoflower       bool   `json:"autoflower"`
-		Feminized        *bool  `json:"feminized"`
-		SeedCount        int    `json:"seed_count"`
-		CycleTimeDays    *int   `json:"cycle_time_days"`
-		URL              string `json:"url"`
-		ShortDescription string `json:"short_description"`
-		Description      string `json:"description"`
+		Name             string   `json:"name"`
+		BreederID        int      `json:"breeder_id"`
+		BreederName      string   `json:"breeder_name"`
+		IndicaPct        *int     `json:"indica_pct"`
+		SativaPct        *int     `json:"sativa_pct"`
+		FloweringType    *string  `json:"flowering_type"`
+		Autoflower       bool     `json:"autoflower"`
+		Feminized        *bool    `json:"feminized"`
+		SeedCount        int      `json:"seed_count"`
+		CycleTimeDays    *int     `json:"cycle_time_days"`
+		THCMin           *float64 `json:"thc_min"`
+		THCMax           *float64 `json:"thc_max"`
+		CBDMin           *float64 `json:"cbd_min"`
+		CBDMax           *float64 `json:"cbd_max"`
+		URL              string   `json:"url"`
+		ShortDescription string   `json:"short_description"`
+		Description      string   `json:"description"`
 	}
 	if !bindJSON(c, &req) {
 		return
@@ -233,7 +248,16 @@ func (a *api) createStrain(c *gin.Context) {
 		Name: req.Name, BreederID: req.BreederID, BreederName: req.BreederName,
 		IndicaPct: 50, SativaPct: 50, Autoflower: req.Autoflower, Feminized: req.Feminized, SeedCount: req.SeedCount,
 		CycleTimeDays: req.CycleTimeDays, URL: req.URL,
+		THC:              service.PercentRange{Min: req.THCMin, Max: req.THCMax},
+		CBD:              service.PercentRange{Min: req.CBDMin, Max: req.CBDMax},
 		ShortDescription: req.ShortDescription, Description: req.Description,
+	}
+	if req.FloweringType != nil {
+		if *req.FloweringType == "" {
+			invalid(c, map[string]string{"flowering_type": "must be photoperiod, fast or auto"})
+			return
+		}
+		in.FloweringType = *req.FloweringType
 	}
 	// Give one percentage and the other follows.
 	switch {
@@ -259,18 +283,23 @@ func (a *api) updateStrain(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Name             optional[string] `json:"name"`
-		BreederID        optional[int]    `json:"breeder_id"`
-		BreederName      string           `json:"breeder_name"`
-		IndicaPct        optional[int]    `json:"indica_pct"`
-		SativaPct        optional[int]    `json:"sativa_pct"`
-		Autoflower       optional[bool]   `json:"autoflower"`
-		Feminized        optional[bool]   `json:"feminized"`
-		SeedCount        optional[int]    `json:"seed_count"`
-		CycleTimeDays    optional[int]    `json:"cycle_time_days"`
-		URL              optional[string] `json:"url"`
-		ShortDescription optional[string] `json:"short_description"`
-		Description      optional[string] `json:"description"`
+		Name             optional[string]  `json:"name"`
+		BreederID        optional[int]     `json:"breeder_id"`
+		BreederName      string            `json:"breeder_name"`
+		IndicaPct        optional[int]     `json:"indica_pct"`
+		SativaPct        optional[int]     `json:"sativa_pct"`
+		FloweringType    optional[string]  `json:"flowering_type"`
+		Autoflower       optional[bool]    `json:"autoflower"`
+		Feminized        optional[bool]    `json:"feminized"`
+		SeedCount        optional[int]     `json:"seed_count"`
+		CycleTimeDays    optional[int]     `json:"cycle_time_days"`
+		THCMin           optional[float64] `json:"thc_min"`
+		THCMax           optional[float64] `json:"thc_max"`
+		CBDMin           optional[float64] `json:"cbd_min"`
+		CBDMax           optional[float64] `json:"cbd_max"`
+		URL              optional[string]  `json:"url"`
+		ShortDescription optional[string]  `json:"short_description"`
+		Description      optional[string]  `json:"description"`
 	}
 	if !bindJSON(c, &req) {
 		return
@@ -278,6 +307,8 @@ func (a *api) updateStrain(c *gin.Context) {
 	upd := service.StrainUpdate{
 		Name: req.Name.patch(), BreederID: req.BreederID.patch(), BreederName: req.BreederName,
 		IndicaPct: req.IndicaPct.patch(), SativaPct: req.SativaPct.patch(), Autoflower: req.Autoflower.patch(),
+		FloweringType: req.FloweringType.patch(),
+		THCMin:        req.THCMin.patch(), THCMax: req.THCMax.patch(), CBDMin: req.CBDMin.patch(), CBDMax: req.CBDMax.patch(),
 		Feminized: req.Feminized.patch(), SeedCount: req.SeedCount.patch(), CycleTimeDays: req.CycleTimeDays.patch(), URL: req.URL.patch(),
 		ShortDescription: req.ShortDescription.patch(), Description: req.Description.patch(),
 	}
@@ -429,6 +460,19 @@ func (a *api) listDescendants(c *gin.Context) {
 }
 
 // queryBool reads an optional true/false query parameter: nil when absent.
+func queryFloat(c *gin.Context, name string, problems map[string]string) *float64 {
+	raw := c.Query(name)
+	if raw == "" {
+		return nil
+	}
+	n, err := strconv.ParseFloat(raw, 64)
+	if err != nil {
+		problems[name] = "must be a number"
+		return nil
+	}
+	return &n
+}
+
 func queryBool(c *gin.Context, name string, problems map[string]string) *bool {
 	switch c.Query(name) {
 	case "":

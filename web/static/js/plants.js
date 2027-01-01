@@ -81,8 +81,8 @@ document.addEventListener("DOMContentLoaded", () => {
             populateFilters();
             applyFilters();
         } catch (e) {
-            cardsContainer.innerHTML = `<p class="text-danger text-center" style="flex-basis:100%">Failed to load plants.</p>`;
-            tableBody.innerHTML = `<tr><td colspan="7" class="text-danger text-center">Failed to load plants.</td></tr>`;
+            cardsContainer.innerHTML = `<p class="text-danger text-center" style="flex-basis:100%">${esc(uiMessages.t('failed_to_load_plants', 'Failed to load plants.'))}</p>`;
+            tableBody.innerHTML = `<tr><td colspan="7" class="text-danger text-center">${esc(uiMessages.t('failed_to_load_plants', 'Failed to load plants.'))}</td></tr>`;
         }
     }
 
@@ -126,7 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         populateFilter(filterBreeder, allPlants, "breeder_name");
-        populateFilter(filterStatus, allPlants, "status");
+        populateFilter(filterStatus, allPlants, "status", undefined, statusLabel);
 
         // Hide sort options that only make sense in one view; fall back to Name A–Z if one is selected
         const viewOnlySorts = { "water-desc": "living", "weight-desc": "harvested", "weight-asc": "harvested" };
@@ -191,6 +191,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ----- Status badge helper -----
+    const statusLabel = (status) => uiMessages.t(`${String(status).toLowerCase()}_label`, status);
     function statusBadge(status) {
         const cls = {
             "Germination": "pc-status-germ",
@@ -202,7 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "Success": "pc-status-harvest",
             "Dead": "pc-status-dead"
         }[status] || "pc-status-default";
-        return `<span class="pc-status-badge ${cls}">${esc(status)}</span>`;
+        return `<span class="pc-status-badge ${cls}">${esc(statusLabel(status))}</span>`;
     }
 
     // ----- Render card grid -----
@@ -212,23 +213,25 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? `<span class="pc-stat"><i class="fa-solid fa-weight-scale me-1"></i>${weightStat(p.harvest_weight)}</span>`
                 : currentView === "dead"
                 ? `<span class="pc-stat"><i class="fa-solid fa-calendar-xmark me-1"></i>${IsleyTime.formatDate(p.harvest_date) || "—"}</span>`
-                : `<span class="pc-stat"><i class="fa-solid fa-calendar-day me-1"></i>Day ${p.current_day || "—"}</span>
-                   <span class="pc-stat"><i class="fa-solid fa-clock me-1"></i>Week ${p.current_week || "—"}</span>`;
+                : `<span class="pc-stat"><i class="fa-solid fa-calendar-day me-1"></i>${esc(uiMessages.t('title_day', 'Day'))} ${p.current_day || "—"}</span>
+                   <span class="pc-stat"><i class="fa-solid fa-clock me-1"></i>${esc(uiMessages.t('title_week', 'Week'))} ${p.current_week || "—"}</span>`;
 
             const waterInfo = (currentView === "living" && p.days_since_last_watering != null && p.days_since_last_watering >= 0)
-                ? `<span class="pc-water-indicator${p.days_since_last_watering > 2 ? " pc-water-warn" : ""}"><i class="fa-solid fa-droplet me-1"></i>${p.days_since_last_watering}d</span>`
+                ? `<span class="pc-water-indicator${IsleyCare.waterLevel(p.days_since_last_watering) !== "ok" ? " pc-water-warn" : ""}"><i class="fa-solid fa-droplet me-1"></i>${p.days_since_last_watering}d</span>`
                 : "";
 
             const feedInfo = (currentView === "living" && p.days_since_last_feeding != null && p.days_since_last_feeding >= 0)
-                ? `<span class="pc-feed-indicator${p.days_since_last_feeding > 5 ? " pc-feed-warn" : ""}"><i class="fa-solid fa-flask me-1"></i>${p.days_since_last_feeding}d</span>`
+                ? `<span class="pc-feed-indicator${IsleyCare.feedLevel(p.days_since_last_feeding) !== "ok" ? " pc-feed-warn" : ""}"><i class="fa-solid fa-flask me-1"></i>${p.days_since_last_feeding}d</span>`
                 : "";
 
             const typeBadge = p.autoflower
-                ? `<span class="strain-badge-auto" style="font-size:0.65rem;padding:0.15em 0.5em"><i class="fa-solid fa-bolt me-1"></i>Auto</span>`
-                : `<span class="strain-badge-photo" style="font-size:0.65rem;padding:0.15em 0.5em"><i class="fa-solid fa-sun me-1"></i>Photo</span>`;
+                ? `<span class="strain-badge-auto" style="font-size:0.65rem;padding:0.15em 0.5em"><i class="fa-solid fa-bolt me-1"></i>${esc(uiMessages.t('title_auto', 'Auto'))}</span>`
+                : p.flowering_type === "fast"
+                ? `<span class="strain-badge-fast" style="font-size:0.65rem;padding:0.15em 0.5em"><i class="fa-solid fa-forward me-1"></i>${esc(uiMessages.t('badge_fast', 'Fast'))}</span>`
+                : `<span class="strain-badge-photo" style="font-size:0.65rem;padding:0.15em 0.5em"><i class="fa-solid fa-sun me-1"></i>${esc(uiMessages.t('badge_photo', 'Photo'))}</span>`;
 
             const cloneBadge = p.clone
-                ? `<span class="pc-clone-badge"><i class="fa-solid fa-clone me-1"></i>Clone</span>`
+                ? `<span class="pc-clone-badge"><i class="fa-solid fa-clone me-1"></i>${esc(uiMessages.t('plant_preview_clone', 'Clone'))}</span>`
                 : "";
 
             const isTerminal = /^(dead|success|drying|curing)$/i.test(p.status);
@@ -258,7 +261,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             ${quickActions}
                         </div>
                         <div class="pc-subtitle">
-                            <span class="pc-strain">${esc(p.strain_name || "Unknown")}</span>
+                            <span class="pc-strain">${esc(p.strain_name || uiMessages.t('title_unknown', 'Unknown'))}</span>
                             <span class="pc-breeder">${esc(p.breeder_name || "")}</span>
                         </div>
                     </div>
@@ -298,12 +301,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 col1 = IsleyTime.formatDate(p.harvest_date) || "—";
                 col2 = "";
             } else {
-                col1 = `Wk ${p.current_week || "—"}`;
-                col2 = `Day ${p.current_day || "—"}`;
+                col1 = `${esc(uiMessages.t('title_week', 'Week'))} ${p.current_week || "—"}`;
+                col2 = `${esc(uiMessages.t('title_day', 'Day'))} ${p.current_day || "—"}`;
             }
 
             const waterBadge = (currentView === "living" && p.days_since_last_watering != null && p.days_since_last_watering >= 0)
-                ? `<span class="pc-water-indicator${p.days_since_last_watering > 2 ? " pc-water-warn" : ""}" style="font-size:0.72rem;margin-left:0.5rem"><i class="fa-solid fa-droplet me-1"></i>${p.days_since_last_watering}d</span>`
+                ? `<span class="pc-water-indicator${IsleyCare.waterLevel(p.days_since_last_watering) !== "ok" ? " pc-water-warn" : ""}" style="font-size:0.72rem;margin-left:0.5rem"><i class="fa-solid fa-droplet me-1"></i>${p.days_since_last_watering}d</span>`
                 : "";
 
             let actionsHtml = "";
@@ -334,7 +337,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return `<tr class="pt-row" data-href="/plant/${p.id}">
                 <td>
                     <a href="/plant/${p.id}" class="pt-plant-name">${esc(p.name)}</a>
-                    ${p.clone ? '<span class="pc-clone-badge ms-1" style="font-size:0.65rem">Clone</span>' : ""}
+                    ${p.clone ? `<span class="pc-clone-badge ms-1" style="font-size:0.65rem">${esc(uiMessages.t('plant_preview_clone', 'Clone'))}</span>` : ""}
                     ${waterBadge}
                 </td>
                 <td class="pt-cell-strain">

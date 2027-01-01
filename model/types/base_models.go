@@ -1,6 +1,7 @@
 package types
 
 import (
+	"strconv"
 	"time"
 )
 
@@ -80,6 +81,7 @@ type Plant struct {
 	StrainUrl      string               `json:"strain_url"`
 	EstHarvestDate time.Time            `json:"est_harvest_date"`
 	Autoflower     bool                 `json:"autoflower"`
+	FloweringType  string               `json:"flowering_type"`
 	ParentID       uint                 `json:"parent_id"`
 	ParentName     string               `json:"parent_name"`
 	// StageDays maps a status name to the days spent in it; GrowDays is the
@@ -121,6 +123,7 @@ type PlantListResponse struct {
 	StrainUrl             string    `json:"strain_url"`
 	EstHarvestDate        time.Time `json:"est_harvest_date"`
 	Autoflower            bool      `json:"autoflower"`
+	FloweringType         string    `json:"flowering_type"`
 	HarvestDate           time.Time `json:"harvest_date"`
 }
 
@@ -171,6 +174,10 @@ type Settings struct {
 	MaxBackupSizeMB     string `json:"max_backup_size_mb"`
 	Timezone            string `json:"timezone"`
 	WeightUnit          string `json:"weight_unit"`
+	// Empty leaves the saved day limit as it is.
+	WaterAfterDays          string `json:"water_after_days"`
+	FeedAfterDays           string `json:"feed_after_days"`
+	FeedingCountsAsWatering bool   `json:"feeding_counts_as_watering"`
 }
 
 type ACInfinitySettings struct {
@@ -204,6 +211,10 @@ type SettingsData struct {
 	MaxBackupSizeMB     int    `json:"max_backup_size_mb"`
 	Timezone            string `json:"timezone"`
 	WeightUnit          string `json:"weight_unit"`
+
+	WaterAfterDays          int  `json:"water_after_days"`
+	FeedAfterDays           int  `json:"feed_after_days"`
+	FeedingCountsAsWatering bool `json:"feeding_counts_as_watering"`
 }
 
 type Status struct {
@@ -216,25 +227,56 @@ type Status struct {
 }
 
 type Strain struct {
-	ID               int    `json:"id"`
-	Name             string `json:"name"`
-	Breeder          string `json:"breeder"`
-	BreederID        int    `json:"breeder_id"`
-	Indica           int    `json:"indica"`
-	Sativa           int    `json:"sativa"`
-	Autoflower       bool   `json:"autoflower"`
-	Feminized        bool   `json:"feminized"`
-	Description      string `json:"description"`
-	SeedCount        int    `json:"seed_count"`
-	CycleTime        int    `json:"cycle_time"`
-	Url              string `json:"url"`
-	ShortDescription string `json:"short_desc"`
-	Lineage          string `json:"lineage,omitempty"`
+	ID        int    `json:"id"`
+	Name      string `json:"name"`
+	Breeder   string `json:"breeder"`
+	BreederID int    `json:"breeder_id"`
+	Indica    int    `json:"indica"`
+	Sativa    int    `json:"sativa"`
+	// FloweringType is photoperiod, fast or auto; Autoflower is true for auto.
+	FloweringType string `json:"flowering_type"`
+	Autoflower    bool   `json:"autoflower"`
+	Feminized     bool   `json:"feminized"`
+	Description   string `json:"description"`
+	SeedCount     int    `json:"seed_count"`
+	CycleTime     int    `json:"cycle_time"`
+	// THC and CBD in percent; nil when unknown.
+	ThcMin           *float64 `json:"thc_min"`
+	ThcMax           *float64 `json:"thc_max"`
+	CbdMin           *float64 `json:"cbd_min"`
+	CbdMax           *float64 `json:"cbd_max"`
+	Url              string   `json:"url"`
+	ShortDescription string   `json:"short_desc"`
+	Lineage          string   `json:"lineage,omitempty"`
 	// CannadbURI is the AT-URI of the source CannaDB record when this strain was
 	// imported (empty for manually-created strains). CannadbIndexedAt is that
 	// record's indexedAt, kept for future refresh logic.
 	CannadbURI       string `json:"cannadb_uri,omitempty"`
 	CannadbIndexedAt string `json:"cannadb_indexed_at,omitempty"`
+}
+
+// THC is the strain's THC content for display, "" when unknown.
+func (s Strain) THC() string { return percentRange(s.ThcMin, s.ThcMax) }
+
+// CBD is the strain's CBD content for display, "" when unknown.
+func (s Strain) CBD() string { return percentRange(s.CbdMin, s.CbdMax) }
+
+// percentRange is "18–24%", or "22%" when there is one figure.
+func percentRange(low, high *float64) string {
+	if low == nil {
+		low = high
+	}
+	if high == nil {
+		high = low
+	}
+	if low == nil {
+		return ""
+	}
+	text := func(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
+	if *low == *high {
+		return text(*low) + "%"
+	}
+	return text(*low) + "–" + text(*high) + "%"
 }
 
 type StrainLineage struct {
@@ -249,6 +291,9 @@ type Zone struct {
 	ID                  uint     `json:"id"`
 	Name                string   `json:"name"`
 	LeafTempOffset      *float64 `json:"leaf_temp_offset"`
+	LeafTempOffsetDark  *float64 `json:"leaf_temp_offset_dark"`
+	LightsOn            *string  `json:"lights_on"`
+	LightsOff           *string  `json:"lights_off"`
 	VPDTempSensorID     *uint    `json:"vpd_temp_sensor_id"`
 	VPDHumiditySensorID *uint    `json:"vpd_humidity_sensor_id"`
 }

@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!treeContainer || !lineageCard || currentStrainID === undefined) return;
 
     // Fetch lineage data via API
-    fetch(`/strains/${currentStrainID}/lineage`)
+    uiMessages.ready.then(() => fetch(`/strains/${currentStrainID}/lineage`))
         .then(res => res.json())
         .then(lineageData => {
             if (!lineageData || lineageData.length === 0) {
@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const toggle = document.createElement("button");
             toggle.className = "lineage-toggle";
             toggle.innerHTML = '<i class="fa-solid fa-chevron-down fa-xs"></i>';
-            toggle.title = "Show ancestry";
+            toggle.title = uiMessages.t('lineage_show_ancestry', 'Show ancestry');
             rootName.insertBefore(toggle, rootName.firstChild);
 
             rootLi.appendChild(rootName);
@@ -94,7 +94,7 @@ function buildTree(parents) {
             const link = document.createElement("a");
             link.href = `/strain/new?name=${encodeURIComponent(parent.parent_name)}`;
             link.className = "lineage-link-missing";
-            link.title = `${parent.parent_name} — click to add as a new strain`;
+            link.title = `${parent.parent_name} — ${uiMessages.t('lineage_add_missing', 'click to add as a new strain')}`;
             link.textContent = parent.parent_name;
             nameSpan.appendChild(link);
         }
@@ -106,7 +106,7 @@ function buildTree(parents) {
             const toggle = document.createElement("button");
             toggle.className = "lineage-toggle";
             toggle.innerHTML = '<i class="fa-solid fa-chevron-down fa-xs"></i>';
-            toggle.title = "Show ancestry";
+            toggle.title = uiMessages.t('lineage_show_ancestry', 'Show ancestry');
             nameSpan.insertBefore(toggle, nameSpan.firstChild);
 
             const childTree = buildTree(parent.children);

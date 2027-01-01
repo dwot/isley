@@ -37,14 +37,19 @@ type Strain struct {
 	Breeder   Ref
 	IndicaPct int
 	SativaPct int
-	// Autoflower strains flower on age rather than light.
+	// FloweringType is one of the Flowering constants.
+	FloweringType string
+	// Autoflower is FloweringType == FloweringAuto.
 	Autoflower bool
 	// Feminized seeds grow only female plants; regular seeds give both.
 	Feminized bool
 	SeedCount int
 	// CycleTimeDays is seed to harvest for an autoflower, or the flowering
 	// time for a photoperiod strain; nil when unknown.
-	CycleTimeDays    *int
+	CycleTimeDays *int
+	// THC and CBD are the breeder's figures.
+	THC              PercentRange
+	CBD              PercentRange
 	URL              string
 	ShortDescription string
 	Description      string
@@ -91,11 +96,15 @@ type StrainInput struct {
 	BreederName string
 	IndicaPct   int
 	SativaPct   int
-	Autoflower  bool
+	// FloweringType empty means what Autoflower says.
+	FloweringType string
+	Autoflower    bool
 	// Feminized nil means feminized, the default for a new strain.
 	Feminized        *bool
 	SeedCount        int
 	CycleTimeDays    *int
+	THC              PercentRange
+	CBD              PercentRange
 	URL              string
 	ShortDescription string
 	Description      string
@@ -103,17 +112,23 @@ type StrainInput struct {
 
 // StrainUpdate changes the fields that are set. BreederName (when not
 // empty) moves the strain to the breeder of that name, created if needed,
-// and wins over BreederID.
+// and wins over BreederID. Autoflower on its own set to false turns an
+// autoflower into a photoperiod strain and leaves a fast one fast.
 type StrainUpdate struct {
 	Name             Patch[string]
 	BreederID        Patch[int]
 	BreederName      string
 	IndicaPct        Patch[int]
 	SativaPct        Patch[int]
+	FloweringType    Patch[string]
 	Autoflower       Patch[bool]
 	Feminized        Patch[bool]
 	SeedCount        Patch[int]
 	CycleTimeDays    Patch[int]
+	THCMin           Patch[float64]
+	THCMax           Patch[float64]
+	CBDMin           Patch[float64]
+	CBDMax           Patch[float64]
 	URL              Patch[string]
 	ShortDescription Patch[string]
 	Description      Patch[string]
@@ -126,6 +141,12 @@ type StrainFilter struct {
 	InStock *bool
 	// Feminized, when set, keeps feminized (true) or regular (false) strains.
 	Feminized *bool
+	// FloweringType, when set, keeps strains of that type.
+	FloweringType string
+	// THC and CBD keep strains whose content overlaps the range. Strains
+	// with no figure don't match once a bound is given.
+	THC PercentRange
+	CBD PercentRange
 	// Query matches part of the name, ignoring case.
 	Query  string
 	Offset int
@@ -145,13 +166,22 @@ func strainNotFound(id int) error {
 }
 
 const strainSelect = `
-	SELECT s.id, s.name, s.breeder_id, COALESCE(b.name, ''), s.indica, s.sativa, s.autoflower, s.feminized, s.seed_count,
-	       s.cycle_time, COALESCE(s.url, ''), COALESCE(s.short_desc, ''), s.description,
+	SELECT s.id, s.name, s.breeder_id, COALESCE(b.name, ''), s.indica, s.sativa, s.autoflower, s.fast_flowering, s.feminized, s.seed_count,
+	       s.cycle_time, s.thc_min, s.thc_max, s.cbd_min, s.cbd_max, COALESCE(s.url, ''), COALESCE(s.short_desc, ''), s.description,
 	       COALESCE(s.cannadb_uri, '')
 	FROM strain s LEFT JOIN breeder b ON b.id = s.breeder_id`
 
 // List returns the strains matching f, with the total that match.
 func (s *StrainService) List(ctx context.Context, f StrainFilter) ([]Strain, int, error) {
+	var v Validation
+	if f.FloweringType != "" {
+		checkFloweringType(&v, f.FloweringType)
+	}
+	checkPercentRange(&v, "thc", &f.THC)
+	checkPercentRange(&v, "cbd", &f.CBD)
+	if err := v.Err(); err != nil {
+		return nil, 0, err
+	}
 	var where []string
 	var args []any
 	add := func(cond string, v any) {
@@ -171,6 +201,22 @@ func (s *StrainService) List(ctx context.Context, f StrainFilter) ([]Strain, int
 	if f.Feminized != nil {
 		add("s.feminized = ?", boolInt(*f.Feminized))
 	}
+	if f.FloweringType != "" {
+		add("s.autoflower = ?", boolInt(f.FloweringType == FloweringAuto))
+		if f.FloweringType != FloweringAuto {
+			add("s.fast_flowering = ?", boolInt(f.FloweringType == FloweringFast))
+		}
+	}
+	overlaps := func(column string, r PercentRange) {
+		if r.Min != nil {
+			add(fmt.Sprintf("COALESCE(s.%[1]s_max, s.%[1]s_min) >= ?", column), *r.Min)
+		}
+		if r.Max != nil {
+			add(fmt.Sprintf("COALESCE(s.%[1]s_min, s.%[1]s_max) <= ?", column), *r.Max)
+		}
+	}
+	overlaps("thc", f.THC)
+	overlaps("cbd", f.CBD)
 	if q := strings.TrimSpace(f.Query); q != "" {
 		add("LOWER(s.name) LIKE ?", "%"+strings.ToLower(q)+"%")
 	}
@@ -206,14 +252,19 @@ func (s *StrainService) Get(ctx context.Context, id int) (Strain, error) {
 func (s *StrainService) query(ctx context.Context, q string, args ...any) ([]Strain, error) {
 	out, err := queryRows(ctx, s.deps.DB, "list strains", q, func(rows *sql.Rows) (Strain, error) {
 		var (
-			st    Strain
-			cycle sql.NullInt64
+			st                             Strain
+			auto, fast                     bool
+			cycle                          sql.NullInt64
+			thcMin, thcMax, cbdMin, cbdMax sql.NullFloat64
 		)
 		if err := rows.Scan(&st.ID, &st.Name, &st.Breeder.ID, &st.Breeder.Name, &st.IndicaPct, &st.SativaPct,
-			&st.Autoflower, &st.Feminized, &st.SeedCount, &cycle, &st.URL, &st.ShortDescription, &st.Description,
+			&auto, &fast, &st.Feminized, &st.SeedCount, &cycle, &thcMin, &thcMax, &cbdMin, &cbdMax, &st.URL, &st.ShortDescription, &st.Description,
 			&st.CannadbURI); err != nil {
 			return Strain{}, fmt.Errorf("scan strain: %w", err)
 		}
+		st.setFloweringType(floweringType(auto, fast))
+		st.THC = PercentRange{Min: nullFloat(thcMin), Max: nullFloat(thcMax)}
+		st.CBD = PercentRange{Min: nullFloat(cbdMin), Max: nullFloat(cbdMax)}
 		if cycle.Valid && cycle.Int64 > 0 {
 			days := int(cycle.Int64)
 			st.CycleTimeDays = &days
@@ -288,6 +339,9 @@ func (s *StrainService) validate(v *Validation, st *Strain) {
 	if st.IndicaPct+st.SativaPct != 100 {
 		v.Add("sativa_pct", "indica_pct and sativa_pct must add up to 100")
 	}
+	checkFloweringType(v, st.FloweringType)
+	checkPercentRange(v, "thc", &st.THC)
+	checkPercentRange(v, "cbd", &st.CBD)
 	if st.SeedCount < 0 {
 		v.Add("seed_count", "must not be negative")
 	}
@@ -339,11 +393,19 @@ func (s *StrainService) resolveBreeder(ctx context.Context, tx *sql.Tx, v *Valid
 // Create adds a strain.
 func (s *StrainService) Create(ctx context.Context, in StrainInput) (Strain, error) {
 	st := Strain{
-		Name: in.Name, IndicaPct: in.IndicaPct, SativaPct: in.SativaPct, Autoflower: in.Autoflower,
+		Name: in.Name, IndicaPct: in.IndicaPct, SativaPct: in.SativaPct, THC: in.THC, CBD: in.CBD,
 		Feminized: in.Feminized == nil || *in.Feminized, SeedCount: in.SeedCount, CycleTimeDays: in.CycleTimeDays, URL: in.URL,
 		ShortDescription: in.ShortDescription, Description: in.Description,
 	}
 	var v Validation
+	if in.FloweringType == "" {
+		st.setFloweringType(floweringType(in.Autoflower, false))
+	} else {
+		st.setFloweringType(in.FloweringType)
+		if in.Autoflower && !st.Autoflower {
+			v.Add("autoflower", "contradicts flowering_type")
+		}
+	}
 	s.validate(&v, &st)
 	if in.BreederID <= 0 && strings.TrimSpace(in.BreederName) == "" {
 		v.Add("breeder_id", "is required (or give breeder_name)")
@@ -362,10 +424,12 @@ func (s *StrainService) Create(ctx context.Context, in StrainInput) (Strain, err
 		}
 		st.Breeder.ID = bid
 		return tx.QueryRowContext(ctx, `
-			INSERT INTO strain (name, breeder_id, indica, sativa, autoflower, feminized, seed_count, cycle_time, url, short_desc, description)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+			INSERT INTO strain (name, breeder_id, indica, sativa, autoflower, feminized, seed_count, cycle_time, url, short_desc, description,
+			                    fast_flowering, thc_min, thc_max, cbd_min, cbd_max)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING id`,
 			st.Name, st.Breeder.ID, st.IndicaPct, st.SativaPct, boolInt(st.Autoflower), boolInt(st.Feminized), st.SeedCount,
-			st.CycleTimeDays, st.URL, st.ShortDescription, st.Description).Scan(&id)
+			st.CycleTimeDays, st.URL, st.ShortDescription, st.Description,
+			boolInt(st.FloweringType == FloweringFast), st.THC.Min, st.THC.Max, st.CBD.Min, st.CBD.Max).Scan(&id)
 	})
 	if err != nil {
 		return Strain{}, err
@@ -399,9 +463,31 @@ func (s *StrainService) Update(ctx context.Context, id int, upd StrainUpdate) (S
 	setInt(&st.IndicaPct, upd.IndicaPct)
 	setInt(&st.SativaPct, upd.SativaPct)
 	setInt(&st.SeedCount, upd.SeedCount)
-	if upd.Autoflower.Set {
-		st.Autoflower = upd.Autoflower.Value != nil && *upd.Autoflower.Value
+	var v Validation
+	auto := upd.Autoflower.Value != nil && *upd.Autoflower.Value
+	switch {
+	case upd.FloweringType.Set:
+		// Cleared means the default, photoperiod.
+		value := FloweringPhotoperiod
+		if upd.FloweringType.Value != nil {
+			value = *upd.FloweringType.Value
+		}
+		st.setFloweringType(value)
+		if upd.Autoflower.Set && auto != st.Autoflower {
+			v.Add("autoflower", "contradicts flowering_type")
+		}
+	case upd.Autoflower.Set && auto != st.Autoflower:
+		st.setFloweringType(floweringType(auto, false))
 	}
+	setPercent := func(dst **float64, p Patch[float64]) {
+		if p.Set {
+			*dst = p.Value
+		}
+	}
+	setPercent(&st.THC.Min, upd.THCMin)
+	setPercent(&st.THC.Max, upd.THCMax)
+	setPercent(&st.CBD.Min, upd.CBDMin)
+	setPercent(&st.CBD.Max, upd.CBDMax)
 	if upd.Feminized.Set {
 		// Cleared means the default, feminized.
 		st.Feminized = upd.Feminized.Value == nil || *upd.Feminized.Value
@@ -412,7 +498,6 @@ func (s *StrainService) Update(ctx context.Context, id int, upd StrainUpdate) (S
 	setString(&st.URL, upd.URL)
 	setString(&st.ShortDescription, upd.ShortDescription)
 	setString(&st.Description, upd.Description)
-	var v Validation
 	s.validate(&v, &st)
 	if err := v.Err(); err != nil {
 		return Strain{}, err
@@ -434,10 +519,12 @@ func (s *StrainService) Update(ctx context.Context, id int, upd StrainUpdate) (S
 		}
 		_, err := tx.ExecContext(ctx, `
 			UPDATE strain SET name = $1, breeder_id = $2, indica = $3, sativa = $4, autoflower = $5,
-			       feminized = $6, seed_count = $7, cycle_time = $8, url = $9, short_desc = $10, description = $11
-			WHERE id = $12`,
+			       feminized = $6, seed_count = $7, cycle_time = $8, url = $9, short_desc = $10, description = $11,
+			       fast_flowering = $12, thc_min = $13, thc_max = $14, cbd_min = $15, cbd_max = $16
+			WHERE id = $17`,
 			st.Name, st.Breeder.ID, st.IndicaPct, st.SativaPct, boolInt(st.Autoflower), boolInt(st.Feminized), st.SeedCount,
-			st.CycleTimeDays, st.URL, st.ShortDescription, st.Description, id)
+			st.CycleTimeDays, st.URL, st.ShortDescription, st.Description,
+			boolInt(st.FloweringType == FloweringFast), st.THC.Min, st.THC.Max, st.CBD.Min, st.CBD.Max, id)
 		if err != nil {
 			return fmt.Errorf("update strain %d: %w", id, err)
 		}

@@ -1,0 +1,78 @@
+{{ define "views/two-factor.html" }}
+{{ template "common/header.html" .}}
+</head>
+
+<body>
+<main id="main-content">
+<div class="container">
+    <h1 class="text-center text-primary">{{ .lcl.two_factor_title }}</h1>
+    <div class="card shadow-sm">
+        {{ if .Error }}
+        <div class="alert alert-danger" role="alert">{{ .Error }}</div>
+        {{ end }}
+
+        {{ if .codes }}
+        <!-- Just turned on, or new recovery codes: the only time they are shown -->
+        <h2 class="h5">{{ .lcl.two_factor_codes_title }}</h2>
+        <p>{{ .lcl.two_factor_codes_desc }}</p>
+        <pre class="border rounded p-3 text-center user-select-all" id="recoveryCodes">{{ range .codes }}{{ . }}
+{{ end }}</pre>
+        <a class="btn btn-primary w-100" href="/settings">{{ .lcl.two_factor_saved }}</a>
+
+        {{ else if .secret }}
+        <!-- Setting it up -->
+        <p>{{ .lcl.two_factor_scan }}</p>
+        <p class="text-center"><img src="{{ .qr }}" width="288" height="288" class="img-fluid" alt="{{ .lcl.two_factor_qr_alt }}"></p>
+        <p class="mb-1">{{ .lcl.two_factor_manual }}</p>
+        <p><code class="user-select-all text-break" id="totpSecret">{{ .secret }}</code></p>
+        <form action="/two-factor/enable" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ .csrfToken }}">
+            <input type="hidden" name="secret" value="{{ .secret }}">
+            <div class="mb-3">
+                <label for="code" class="form-label required">{{ .lcl.two_factor_code }}</label>
+                <input type="text" id="code" name="code" class="form-control" required autofocus
+                       inputmode="numeric" autocomplete="one-time-code">
+            </div>
+            <button type="submit" class="btn btn-primary w-100">{{ .lcl.two_factor_enable }}</button>
+        </form>
+        <a class="btn btn-link w-100 mt-2" href="/settings">{{ .lcl.cancel }}</a>
+
+        {{ else if .enabled }}
+        <p><strong>{{ .lcl.two_factor_on }}</strong> {{ .lcl.two_factor_recovery_left }} {{ .recoveryLeft }}</p>
+        <p>{{ .lcl.two_factor_manage_desc }}</p>
+        <form action="/two-factor/recovery-codes" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ .csrfToken }}">
+            <div class="mb-3">
+                <label for="password" class="form-label required">{{ .lcl.password }}</label>
+                <input type="password" id="password" name="password" class="form-control" required autocomplete="current-password">
+            </div>
+            <div class="mb-3">
+                <label for="code" class="form-label required">{{ .lcl.two_factor_code }}</label>
+                <input type="text" id="code" name="code" class="form-control" required
+                       autocomplete="one-time-code" autocapitalize="none" spellcheck="false" aria-describedby="codeHelp">
+                <small id="codeHelp" class="text-muted d-block mt-2">{{ .lcl.two_factor_code_help }}</small>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">{{ .lcl.two_factor_new_codes }}</button>
+            <button type="submit" class="btn btn-outline-danger w-100 mt-2" formaction="/two-factor/disable">{{ .lcl.two_factor_disable }}</button>
+        </form>
+        <a class="btn btn-link w-100 mt-2" href="/settings">{{ .lcl.cancel }}</a>
+
+        {{ else }}
+        <p>{{ .lcl.two_factor_intro }}</p>
+        <form action="/two-factor/setup" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ .csrfToken }}">
+            <div class="mb-3">
+                <label for="password" class="form-label required">{{ .lcl.password }}</label>
+                <input type="password" id="password" name="password" class="form-control" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary w-100">{{ .lcl.two_factor_start }}</button>
+        </form>
+        <a class="btn btn-link w-100 mt-2" href="/settings">{{ .lcl.cancel }}</a>
+        {{ end }}
+    </div>
+</div>
+
+<!--Embed the footer.html template at this location-->
+{{ template "common/footer.html" .}}
+
+{{ end }}

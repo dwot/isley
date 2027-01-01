@@ -5,7 +5,7 @@
  *
  * Usage:
  *   const ac = new IsleyAutocomplete(selectElement, {
- *       placeholder: "Search strains...",    // input placeholder
+ *       placeholder: "Search strains...",    // input placeholder; defaults to the select's data-placeholder
  *       sublabelKey: null,                   // optional: function(option) => sublabel string
  *       onSelect:    null,                   // optional: callback(value, label, isNew)
  *       allowNew:    true,                   // whether the "Add New" option is supported
@@ -32,7 +32,7 @@ class IsleyAutocomplete {
 
         this.select = selectEl;
         this.opts = Object.assign({
-            placeholder: "Type to search...",
+            placeholder: selectEl.dataset.placeholder || "Type to search...",
             sublabelKey: null,
             onSelect: null,
             allowNew: true,

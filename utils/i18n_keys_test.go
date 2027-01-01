@@ -98,3 +98,33 @@ func TestI18n_LocalesHaveSameKeysAsEnglish(t *testing.T) {
 		}
 	}
 }
+
+// Templates ({{ .lcl.key }}) and page titles (the key passed to page() in
+// routes.go) render empty when the key is missing, with no error.
+func TestI18n_TemplateAndTitleKeysExistInEnglish(t *testing.T) {
+	t.Parallel()
+	en := loadLocaleKeys(t, "en")
+
+	check := func(path string, re *regexp.Regexp) int {
+		b, err := os.ReadFile(path)
+		require.NoError(t, err)
+		found := re.FindAllStringSubmatch(string(b), -1)
+		for _, m := range found {
+			if _, ok := en[m[1]]; !ok {
+				t.Errorf("%s uses %q, which locales/en.yaml lacks", filepath.ToSlash(path), m[1])
+			}
+		}
+		return len(found)
+	}
+
+	templates, err := filepath.Glob(filepath.Join("..", "web", "templates", "*", "*.html"))
+	require.NoError(t, err)
+	require.NotEmpty(t, templates)
+	lclRe := regexp.MustCompile(`\.lcl\.([A-Za-z0-9_]+)`)
+	for _, path := range templates {
+		check(path, lclRe)
+	}
+
+	titleRe := regexp.MustCompile(`page\(c, version, "[^"]+", "([^"]+)"`)
+	assert.NotZero(t, check(filepath.Join("..", "routes", "routes.go"), titleRe))
+}

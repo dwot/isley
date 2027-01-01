@@ -1,0 +1,31 @@
+{{ define "views/login-2fa.html" }}
+{{ template "common/header.html" .}}
+</head>
+
+<body>
+<main id="main-content">
+<div class="container">
+    <h1 class="text-center text-primary">{{ .lcl.two_factor_title }}</h1>
+    <div class="card shadow-sm">
+        <form action="/login/2fa" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ .csrfToken }}">
+            <div class="mb-3">
+                <label for="code" class="form-label required">{{ .lcl.two_factor_code }}</label>
+                <input type="text" id="code" name="code" class="form-control" required autofocus
+                       autocomplete="one-time-code" autocapitalize="none" spellcheck="false" aria-describedby="codeHelp">
+                <small id="codeHelp" class="text-muted d-block mt-2">{{ .lcl.two_factor_code_help }}</small>
+            </div>
+            {{ if .Error }}
+            <div class="alert alert-danger" role="alert">{{ .Error }}</div>
+            {{ end }}
+            <button type="submit" class="btn btn-primary w-100">{{ .lcl.title_login }}</button>
+            <a class="btn btn-link w-100 mt-2" href="/logout">{{ .lcl.cancel }}</a>
+            <small class="text-muted d-block mt-2">{{ .lcl.two_factor_lost }}</small>
+        </form>
+    </div>
+</div>
+
+<!--Embed the footer.html template at this location-->
+{{ template "common/footer.html" .}}
+
+{{ end }}

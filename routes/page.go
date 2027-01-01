@@ -13,17 +13,19 @@ import (
 // page renders a full page. It fills what every page's layout needs (the
 // header and language menu, the multi-plant activity modal, CSRF and CSP
 // tokens); fields adds the page's own data and may override any of it.
-func page(c *gin.Context, version, template, title string, fields gin.H) {
+// titleKey is the translation key of the browser title.
+func page(c *gin.Context, version, template, titleKey string, fields gin.H) {
 	lang := utils.GetLanguage(c)
+	lcl := utils.TranslationService.GetTranslations(lang)
 	currentPath, _ := c.Get("currentPath")
 	data := gin.H{
-		"title":           title,
+		"title":           lcl[titleKey],
 		"currentPath":     currentPath,
 		"version":         version,
 		"plants":          handlers.GetLivingPlants(c.Request.Context(), handlers.ServicesFromContext(c)),
 		"activities":      handlers.ConfigStoreFromContext(c).Activities(),
 		"loggedIn":        sessions.Default(c).Get("logged_in"),
-		"lcl":             utils.TranslationService.GetTranslations(lang),
+		"lcl":             lcl,
 		"languages":       utils.AvailableLanguages,
 		"currentLanguage": lang,
 		"csrfToken":       c.GetString("csrf_token"),

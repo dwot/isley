@@ -23,13 +23,18 @@ type strainBody struct {
 		ID   int    `json:"id"`
 		Name string `json:"name"`
 	} `json:"breeder"`
-	IndicaPct     int    `json:"indica_pct"`
-	SativaPct     int    `json:"sativa_pct"`
-	Autoflower    bool   `json:"autoflower"`
-	Feminized     bool   `json:"feminized"`
-	SeedCount     int    `json:"seed_count"`
-	CycleTimeDays *int   `json:"cycle_time_days"`
-	URL           string `json:"url"`
+	IndicaPct     int      `json:"indica_pct"`
+	SativaPct     int      `json:"sativa_pct"`
+	Autoflower    bool     `json:"autoflower"`
+	Feminized     bool     `json:"feminized"`
+	FloweringType string   `json:"flowering_type"`
+	THCMin        *float64 `json:"thc_min"`
+	THCMax        *float64 `json:"thc_max"`
+	CBDMin        *float64 `json:"cbd_min"`
+	CBDMax        *float64 `json:"cbd_max"`
+	SeedCount     int      `json:"seed_count"`
+	CycleTimeDays *int     `json:"cycle_time_days"`
+	URL           string   `json:"url"`
 	Parents       []struct {
 		Name   string `json:"name"`
 		Strain *struct {
@@ -258,4 +263,69 @@ func checkStrainsAPIFeminized(t *testing.T, f fixture) {
 	resp = f.cc.do(http.MethodGet, "/strains/"+itoa(fem.ID), bearer(read), nil)
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	assert.False(t, decode[strainBody](t, resp.Body).Feminized)
+}
+
+func TestStrainsAPI_Genetics(t *testing.T) {
+	t.Parallel()
+	checkStrainsAPIGenetics(t, newFixture(t))
+}
+
+// checkStrainsAPIGenetics: flowering type, THC and CBD on create, PATCH and
+// as list filters.
+func checkStrainsAPIGenetics(t *testing.T, f fixture) {
+	read, write := f.key(t, "read"), f.key(t, "write")
+	send := func(method, path, body string, status int) strainBody {
+		t.Helper()
+		resp := f.cc.do(method, path, bearer(write), []byte(body))
+		require.Equal(t, status, resp.StatusCode, "%s", resp.Body)
+		return decode[strainBody](t, resp.Body)
+	}
+	plain := send(http.MethodPost, "/strains", `{"name":"Plain","breeder_name":"Acme"}`, http.StatusCreated)
+	assert.Equal(t, "photoperiod", plain.FloweringType)
+	assert.Nil(t, plain.THCMin)
+	fast := send(http.MethodPost, "/strains",
+		`{"name":"Fast","breeder_name":"Acme","flowering_type":"fast","thc_min":20,"thc_max":24.5,"cbd_max":0}`, http.StatusCreated)
+	assert.Equal(t, "fast", fast.FloweringType)
+	assert.False(t, fast.Autoflower)
+	assert.Equal(t, 24.5, *fast.THCMax)
+	assert.Nil(t, fast.CBDMin)
+	assert.Zero(t, *fast.CBDMax)
+
+	fields := func(method, path, body string) map[string]any {
+		t.Helper()
+		var b []byte
+		if body != "" {
+			b = []byte(body)
+		}
+		resp := f.cc.do(method, path, bearer(write), b)
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode, "%s", resp.Body)
+		return requireErrorEnvelope(t, resp.Body).Error.Details["fields"].(map[string]any)
+	}
+	assert.Contains(t, fields(http.MethodPost, "/strains", `{"name":"X","breeder_name":"Acme","flowering_type":"fast","autoflower":true}`), "autoflower")
+	assert.Contains(t, fields(http.MethodPost, "/strains", `{"name":"X","breeder_name":"Acme","flowering_type":""}`), "flowering_type")
+	assert.Contains(t, fields(http.MethodPatch, "/strains/"+itoa(fast.ID), `{"thc_min":25}`), "thc_max")
+	assert.Contains(t, fields(http.MethodGet, "/strains?flowering_type=ruderalis", ""), "flowering_type")
+	assert.Contains(t, fields(http.MethodGet, "/strains?thc_min=lots", ""), "thc_min")
+	assert.Contains(t, fields(http.MethodGet, "/strains?thc_min=NaN", ""), "thc_min")
+
+	list := func(q string) []string {
+		resp := f.cc.do(http.MethodGet, "/strains"+q, bearer(read), nil)
+		require.Equal(t, http.StatusOK, resp.StatusCode, "%s", resp.Body)
+		names := []string{}
+		for _, s := range decode[struct {
+			Items []strainBody `json:"items"`
+		}](t, resp.Body).Items {
+			names = append(names, s.Name)
+		}
+		return names
+	}
+	assert.Equal(t, []string{"Fast"}, list("?flowering_type=fast"))
+	assert.Equal(t, []string{"Plain"}, list("?flowering_type=photoperiod"))
+	assert.Equal(t, []string{"Fast"}, list("?thc_min=24&cbd_max=1"))
+	assert.Empty(t, list("?thc_max=19.9"))
+
+	upd := send(http.MethodPatch, "/strains/"+itoa(fast.ID), `{"autoflower":true,"thc_min":null}`, http.StatusOK)
+	assert.Equal(t, "auto", upd.FloweringType)
+	assert.Nil(t, upd.THCMin)
+	assert.Equal(t, 24.5, *upd.THCMax)
 }

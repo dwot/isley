@@ -1,0 +1,3 @@
+ALTER TABLE zones DROP COLUMN IF EXISTS leaf_temp_offset_dark;
+ALTER TABLE zones DROP COLUMN IF EXISTS lights_off;
+ALTER TABLE zones DROP COLUMN IF EXISTS lights_on;

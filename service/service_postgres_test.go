@@ -80,6 +80,11 @@ func TestPostgresZoneVPD(t *testing.T) {
 	checkZoneVPD(t, db, clockServices(t, db, service.Postgres, ingestNow))
 }
 
+func TestPostgresSensorIngest_ZoneVPDDarkOffset(t *testing.T) {
+	t.Parallel()
+	checkZoneVPDDarkOffset(t, testutil.NewTestPostgresDB(t), service.Postgres)
+}
+
 func TestPostgresStreams(t *testing.T) {
 	t.Parallel()
 	db := testutil.NewTestPostgresDB(t)
@@ -164,4 +169,21 @@ func TestPostgresImportCannadb(t *testing.T) {
 func TestPostgresSensorRollup_WindowEdge(t *testing.T) {
 	t.Parallel()
 	checkRollupWindowEdge(t, testutil.NewTestPostgresDB(t), service.Postgres)
+}
+
+func TestPostgresStrains_FloweringType(t *testing.T) {
+	t.Parallel()
+	db := testutil.NewTestPostgresDB(t)
+	checkStrainFloweringType(t, testutil.NewServices(t, db), db)
+}
+
+func TestPostgresStrains_Cannabinoids(t *testing.T) {
+	t.Parallel()
+	db := testutil.NewTestPostgresDB(t)
+	checkStrainCannabinoids(t, testutil.NewServices(t, db), db)
+}
+
+func TestPostgresStrains_ImportCannadbGenetics(t *testing.T) {
+	t.Parallel()
+	checkImportCannadbGenetics(t, testutil.NewServices(t, testutil.NewTestPostgresDB(t)))
 }

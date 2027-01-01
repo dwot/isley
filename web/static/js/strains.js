@@ -7,6 +7,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const filterBreeder = document.getElementById("filterBreeder");
     const filterType = document.getElementById("filterType");
     const filterFeminized = document.getElementById("filterFeminized");
+    // The THC and CBD filters, each a from-to pair in percent.
+    const percentFilters = [["thc", "Thc"], ["cbd", "Cbd"]].map(([key, id]) => ({
+        key,
+        min: document.getElementById(`filter${id}Min`),
+        max: document.getElementById(`filter${id}Max`),
+    }));
+    const percentInputs = percentFilters.flatMap(f => [f.min, f.max]);
     const sortBy = document.getElementById("sortBy");
     const clearBtn = document.getElementById("clearFilters");
     const resultCount = document.getElementById("resultCount");
@@ -20,9 +27,10 @@ document.addEventListener("DOMContentLoaded", () => {
             breeder: { asc: "breeder-asc", desc: "breeder-desc" },
             indica:  { asc: "sativa-desc", desc: "indica-desc" },
             seeds:   { asc: "seeds-asc", desc: "seeds-desc" },
+            cycle_time: { asc: "cycle_time-asc", desc: "cycle_time-desc" },
             feminized: { asc: "feminized-asc", desc: "feminized-desc" },
         },
-        dropdownToHeader: { name: "name", breeder: "breeder", indica: "indica", sativa: { key: "indica", invert: true }, seeds: "seeds", feminized: "feminized" },
+        dropdownToHeader: { name: "name", breeder: "breeder", indica: "indica", sativa: { key: "indica", invert: true }, seeds: "seeds", cycle_time: "cycle_time", feminized: "feminized" },
         onChange: applyFilters,
     });
 
@@ -40,21 +48,62 @@ document.addEventListener("DOMContentLoaded", () => {
     // ----- Fetch strains -----
     async function fetchStrains(view) {
         cardsContainer.innerHTML = `<div class="text-center py-5" style="flex-basis:100%"><div class="spinner-border text-primary" role="status"></div></div>`;
-        tableBody.innerHTML = `<tr><td colspan="7" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="9" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>`;
         try {
             const res = await fetch(`/strains/${view}`);
             allStrains = await res.json() || [];
             populateBreederFilter();
             applyFilters();
         } catch (e) {
-            cardsContainer.innerHTML = `<p class="text-danger text-center" style="flex-basis:100%">Failed to load strains.</p>`;
-            tableBody.innerHTML = `<tr><td colspan="6" class="text-danger text-center">Failed to load strains.</td></tr>`;
+            cardsContainer.innerHTML = `<p class="text-danger text-center" style="flex-basis:100%">${esc(uiMessages.t('failed_to_load_strains', 'Failed to load strains.'))}</p>`;
+            tableBody.innerHTML = `<tr><td colspan="9" class="text-danger text-center">${esc(uiMessages.t('failed_to_load_strains', 'Failed to load strains.'))}</td></tr>`;
         }
     }
 
     // ----- Populate breeder dropdown -----
     function populateBreederFilter() {
         populateFilter(filterBreeder, allStrains, "breeder");
+    }
+
+    // A cycle time of 0 means "not known": null makes list.sort put it last.
+    function sortValue(s, key) {
+        if (key === "seeds") return s.seed_count;
+        if (key === "cycle_time") return s.cycle_time > 0 ? s.cycle_time : null;
+        return s[key];
+    }
+
+    // "63 days", or "" when the cycle time is not known.
+    function cycleText(s) {
+        return s.cycle_time > 0
+            ? esc(uiMessages.t('dash_n_days', '{n} days').replace('{n}', s.cycle_time))
+            : "";
+    }
+
+    // A strain's THC or CBD as [low, high], or null when not known. With one
+    // figure on record, that one is both.
+    function percentRange(s, key) {
+        const low = s[`${key}_min`] ?? s[`${key}_max`];
+        const high = s[`${key}_max`] ?? s[`${key}_min`];
+        return low == null ? null : [low, high];
+    }
+
+    // "18–24%", "22%", or "" when not known.
+    function percentText(s, key) {
+        const range = percentRange(s, key);
+        if (!range) return "";
+        return range[0] === range[1] ? `${range[0]}%` : `${range[0]}–${range[1]}%`;
+    }
+
+    // Keeps strains whose content overlaps the range asked for. Once a bound
+    // is set, a strain with no figure is out.
+    function filterByPercent(data, { key, min, max }) {
+        if (min.value === "" && max.value === "") return data;
+        const from = min.value === "" ? 0 : Number(min.value);
+        const to = max.value === "" ? 100 : Number(max.value);
+        return data.filter(s => {
+            const range = percentRange(s, key);
+            return range !== null && range[1] >= from && range[0] <= to;
+        });
     }
 
     // ----- Filter + Sort -----
@@ -67,11 +116,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         data = list.filterByText(data, query, ["name", "breeder", "short_desc", "lineage"]);
         data = list.filterBySelect(data, breeder, "breeder");
-        if (type === "auto") {
-            data = data.filter(s => s.autoflower);
-        } else if (type === "photo") {
-            data = data.filter(s => !s.autoflower);
-        }
+        data = list.filterBySelect(data, type, "flowering_type");
+        data = percentFilters.reduce(filterByPercent, data);
         if (feminized === "feminized") {
             data = data.filter(s => s.feminized);
         } else if (feminized === "regular") {
@@ -80,7 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Use table header sort if active, otherwise use dropdown
         const { key, asc } = sortableTable.getSort();
-        data = list.sort(data, key, asc, (s, k) => k === "seeds" ? s.seed_count : s[k]);
+        data = list.sort(data, key, asc, sortValue);
 
         resultCount.textContent = pluralize(data.length, "strain");
 
@@ -97,11 +143,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function renderBadges(s) {
         const typeBadge = s.autoflower
-            ? `<span class="strain-badge-auto"><i class="fa-solid fa-bolt me-1"></i>Auto</span>`
-            : `<span class="strain-badge-photo"><i class="fa-solid fa-sun me-1"></i>Photo</span>`;
+            ? `<span class="strain-badge-auto"><i class="fa-solid fa-bolt me-1"></i>${esc(uiMessages.t('title_auto', 'Auto'))}</span>`
+            : s.flowering_type === "fast"
+            ? `<span class="strain-badge-fast"><i class="fa-solid fa-forward me-1"></i>${esc(uiMessages.t('badge_fast', 'Fast'))}</span>`
+            : `<span class="strain-badge-photo"><i class="fa-solid fa-sun me-1"></i>${esc(uiMessages.t('badge_photo', 'Photo'))}</span>`;
         const femBadge = s.feminized
-            ? `<span class="strain-badge-feminized"><i class="fa-solid fa-venus me-1"></i>Fem</span>`
-            : `<span class="strain-badge-regular"><i class="fa-solid fa-venus-mars me-1"></i>Reg</span>`;
+            ? `<span class="strain-badge-feminized"><i class="fa-solid fa-venus me-1"></i>${esc(uiMessages.t('badge_fem', 'Fem'))}</span>`
+            : `<span class="strain-badge-regular"><i class="fa-solid fa-venus-mars me-1"></i>${esc(uiMessages.t('badge_reg', 'Reg'))}</span>`;
         return { typeBadge, femBadge };
     }
 
@@ -110,7 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
         cardsContainer.innerHTML = data.map(s => {
             const { typeBadge, femBadge } = renderBadges(s);
 
-            const dominance = s.indica > s.sativa ? "Indica" : s.sativa > s.indica ? "Sativa" : "Hybrid";
+            const dominance = s.indica > s.sativa ? "Indica" : s.sativa > s.indica ? "Sativa" : esc(uiMessages.t('strain_hybrid', 'Hybrid'));
 
             const seedBadge = s.seed_count > 0
                 ? `<span class="badge bg-success">${s.seed_count}</span>`
@@ -124,8 +172,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? `<p class="sc-desc">${esc(s.short_desc)}</p>`
                 : "";
 
+            const percents = [["THC", percentText(s, "thc")], ["CBD", percentText(s, "cbd")]]
+                .filter(([, text]) => text)
+                .map(([name, text]) => `<span>${name} ${text}</span>`);
+            const cannabinoidHtml = percents.length
+                ? `<div class="sc-cannabinoids">${percents.join("")}</div>`
+                : "";
+
             const linkIcon = s.url
-                ? `<span class="sc-ext-link" data-href="${esc(s.url)}" title="Breeder page"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>`
+                ? `<span class="sc-ext-link" data-href="${esc(s.url)}" title="${esc(uiMessages.t('strain_breeder_page', 'Breeder page'))}"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>`
+                : "";
+
+            const cycleHtml = cycleText(s)
+                ? `<span class="sc-cycle" title="${esc(uiMessages.t('cycle_time', 'Cycle Time'))}"><i class="fa-solid fa-clock me-1" aria-hidden="true"></i>${cycleText(s)}</span>`
                 : "";
 
             return `
@@ -136,10 +195,14 @@ document.addEventListener("DOMContentLoaded", () => {
                             <h2 class="h5 sc-name">${esc(s.name)}</h2>
                             ${linkIcon}
                         </div>
-                        <span class="sc-breeder">${esc(s.breeder || "Unknown")}</span>
+                        <div class="sc-subtitle-row">
+                            <span class="sc-breeder">${esc(s.breeder || uiMessages.t('title_unknown', 'Unknown'))}</span>
+                            ${cycleHtml}
+                        </div>
                     </div>
                     <div class="sc-card-body">
                         ${shortDesc}
+                        ${cannabinoidHtml}
                         ${lineageHtml}
                     </div>
                     <div class="sc-card-footer">
@@ -169,6 +232,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? `<span class="badge bg-success">${s.seed_count}</span>`
                 : `<span class="badge bg-secondary">0</span>`;
 
+            const dash = '<span class="text-muted">—</span>';
+
             const extLink = s.url
                 ? ` <a href="${esc(s.url)}" target="_blank" class="text-muted" style="font-size:0.75rem"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`
                 : "";
@@ -190,6 +255,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         <span class="st-ratio-label">${s.indica}/${s.sativa}</span>
                     </div>
                 </td>
+                <td class="text-nowrap">${percentText(s, "thc") || dash} / ${percentText(s, "cbd") || dash}</td>
+                <td class="text-center text-nowrap">${cycleText(s) || '<span class="text-muted">—</span>'}</td>
                 <td class="text-center">${seedBadge}</td>
             </tr>`;
         }).join("");
@@ -216,11 +283,13 @@ document.addEventListener("DOMContentLoaded", () => {
     filterBreeder.addEventListener("change", applyFilters);
     filterType.addEventListener("change", applyFilters);
     filterFeminized.addEventListener("change", applyFilters);
+    percentInputs.forEach(input => input.addEventListener("input", debounce(applyFilters, 200)));
 
     clearBtn.addEventListener("click", () => {
         clearFilters({
             searchInput,
             selects: [filterBreeder, filterType, filterFeminized],
+            inputs: percentInputs,
             sortableTable,
             defaultSort: "name-asc"
         });
@@ -238,5 +307,5 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ----- Initial load -----
-    fetchStrains(currentView);
+    uiMessages.ready.then(() => fetchStrains(currentView));
 });

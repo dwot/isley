@@ -147,6 +147,21 @@ func (s *SensorService) latestReading(ctx context.Context, id int) (v float64, u
 	return v, unit, s.deps.Zones.FromSystem(stamp.Time), true, nil
 }
 
+// lightsAreOff reports whether now (in the instance zone) is in the dark
+// period of a zone's light schedule. A zone without a schedule is never
+// dark.
+func lightsAreOff(now time.Time, lightsOn, lightsOff *string) bool {
+	if lightsOn == nil || lightsOff == nil {
+		return false
+	}
+	on, errOn := chrono.ParseTimeOfDay(*lightsOn)
+	off, errOff := chrono.ParseTimeOfDay(*lightsOff)
+	if errOn != nil || errOff != nil {
+		return false
+	}
+	return chrono.TimeOfDayOf(now).Within(off, on)
+}
+
 // VPDResult is what ComputeZoneVPD did for one zone.
 type VPDResult struct {
 	ZoneID int
@@ -158,12 +173,13 @@ type VPDResult struct {
 
 // ComputeZoneVPD records a VPD reading (kPa) for each zone with VPD set
 // up (a leaf temperature offset and both input sensors), on the zone's
-// derived "VPD" sensor. A zone is skipped when an input has no reading
+// derived "VPD" sensor. While a zone's lights are off its dark offset is
+// used, if it has one. A zone is skipped when an input has no reading
 // newer than maxAge, so a dead sensor doesn't keep producing fresh-looking
 // VPD.
 func (s *SensorService) ComputeZoneVPD(ctx context.Context, maxAge time.Duration) ([]VPDResult, error) {
 	rows, err := s.deps.DB.QueryContext(ctx, `
-		SELECT id, leaf_temp_offset, vpd_temp_sensor_id, vpd_humidity_sensor_id
+		SELECT id, leaf_temp_offset, leaf_temp_offset_dark, lights_on, lights_off, vpd_temp_sensor_id, vpd_humidity_sensor_id
 		FROM zones
 		WHERE leaf_temp_offset IS NOT NULL
 		  AND vpd_temp_sensor_id IS NOT NULL
@@ -173,14 +189,16 @@ func (s *SensorService) ComputeZoneVPD(ctx context.Context, maxAge time.Duration
 		return nil, fmt.Errorf("VPD zones: %w", err)
 	}
 	type vpdZone struct {
-		id            int
-		offsetF       float64
-		tempID, humID int
+		id                  int
+		offsetF             float64
+		darkF               *float64
+		lightsOn, lightsOff *string
+		tempID, humID       int
 	}
 	var zones []vpdZone
 	for rows.Next() {
 		var z vpdZone
-		if err := rows.Scan(&z.id, &z.offsetF, &z.tempID, &z.humID); err != nil {
+		if err := rows.Scan(&z.id, &z.offsetF, &z.darkF, &z.lightsOn, &z.lightsOff, &z.tempID, &z.humID); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("scan VPD zone: %w", err)
 		}
@@ -191,7 +209,7 @@ func (s *SensorService) ComputeZoneVPD(ctx context.Context, maxAge time.Duration
 		return nil, fmt.Errorf("VPD zones: %w", err)
 	}
 
-	now := s.deps.Clock.Now()
+	now := s.deps.Zones.Now(s.deps.Clock)
 	var out []VPDResult
 	for _, z := range zones {
 		res := VPDResult{ZoneID: z.id}
@@ -220,7 +238,11 @@ func (s *SensorService) ComputeZoneVPD(ctx context.Context, maxAge time.Duration
 		if !utils.IsCelsius(tempUnit) {
 			airC = utils.FahrenheitToCelsius(temp)
 		}
-		vpd := utils.VPD(airC, hum, z.offsetF*5.0/9.0)
+		offsetF := z.offsetF
+		if z.darkF != nil && lightsAreOff(now, z.lightsOn, z.lightsOff) {
+			offsetF = *z.darkF
+		}
+		vpd := utils.VPD(airC, hum, offsetF*5.0/9.0)
 
 		zoneID := z.id
 		device := strconv.Itoa(z.id)

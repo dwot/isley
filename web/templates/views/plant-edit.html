@@ -4,7 +4,7 @@
 {{ template "common/header2.html" .}}
 <div class="container">
     <!-- Breadcrumbs -->
-    <nav aria-label="breadcrumb">
+    <nav aria-label="{{ .lcl.breadcrumb_nav }}">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="/plants">{{ .lcl.title_plants }}</a></li>
             <li class="breadcrumb-item"><a href="/plant/{{ .plant.ID }}">{{ .plant.Name }}</a></li>
@@ -18,7 +18,7 @@
         </h1>
         <div>
             <a href="/plant/{{ .plant.ID }}" class="btn btn-secondary me-2">
-                <i class="fa-solid fa-xmark me-1"></i> Cancel
+                <i class="fa-solid fa-xmark me-1"></i> {{ .lcl.cancel }}
             </a>
             <button type="button" class="btn btn-danger" id="deletePlantButton">
                 <i class="fa-solid fa-trash me-1"></i> {{ .lcl.delete_plant }}
@@ -36,7 +36,7 @@
                 <div class="card mb-4">
                     <div class="card-body">
                         <h2 class="h5 card-title text-primary mb-3">
-                            <i class="fa-solid fa-circle-info me-1"></i> Basic Info
+                            <i class="fa-solid fa-circle-info me-1"></i> {{ .lcl.form_basic_info }}
                         </h2>
 
                         <div class="row g-3">
@@ -49,7 +49,7 @@
                             <!-- Zone -->
                             <div class="col-md-6">
                                 <label for="zoneSelect" class="form-label required">{{ .lcl.title_zone }}</label>
-                                <select class="form-select" id="zoneSelect" required>
+                                <select class="form-select" id="zoneSelect" data-placeholder="{{ .lcl.type_to_search_zones }}" required>
                                     {{ range .zones }}
                                     <option value="{{ .ID }}" {{ if eq .ID $.plant.ZoneID }}selected{{ end }}>{{ .Name }}</option>
                                     {{ end }}
@@ -66,7 +66,7 @@
                             <!-- Strain -->
                             <div class="col-md-6">
                                 <label for="strainSelect" class="form-label required">{{ .lcl.title_strain }}</label>
-                                <select class="form-select" id="strainSelect" required>
+                                <select class="form-select" id="strainSelect" data-placeholder="{{ .lcl.type_to_search_strains }}" required>
                                     {{ range .strains }}
                                     <option {{ if eq .ID $.plant.StrainID }}selected{{ end }} value="{{ .ID }}">{{ .Name }} ({{ .Breeder }})</option>
                                     {{ end }}
@@ -87,7 +87,7 @@
                 <div class="card mb-4 d-none" id="newStrainCard">
                     <div class="card-body">
                         <h2 class="h5 card-title text-primary mb-3">
-                            <i class="fa-solid fa-cannabis me-1"></i> New Strain
+                            <i class="fa-solid fa-cannabis me-1"></i> {{ .lcl.new_strain }}
                         </h2>
                         <div class="row g-3">
                             <div class="col-md-6">
@@ -115,7 +115,7 @@
                 <div class="card mb-4">
                     <div class="card-body">
                         <h2 class="h5 card-title text-primary mb-3">
-                            <i class="fa-solid fa-sliders me-1"></i> Details
+                            <i class="fa-solid fa-sliders me-1"></i> {{ .lcl.form_details }}
                         </h2>
 
                         <div class="row g-3">
@@ -174,8 +174,10 @@
                         <div class="text-center mb-3">
                             {{ if .plant.Autoflower }}
                             <span class="badge strain-badge-auto"><i class="fa-solid fa-bolt me-1"></i> {{ .lcl.autoflower }}</span>
+                            {{ else if eq .plant.FloweringType "fast" }}
+                            <span class="badge strain-badge-fast"><i class="fa-solid fa-forward me-1"></i> {{ .lcl.fast_flowering }}</span>
                             {{ else }}
-                            <span class="badge strain-badge-photo"><i class="fa-solid fa-sun me-1"></i> Photoperiod</span>
+                            <span class="badge strain-badge-photo"><i class="fa-solid fa-sun me-1"></i> {{ .lcl.photoperiod }}</span>
                             {{ end }}
                         </div>
 
